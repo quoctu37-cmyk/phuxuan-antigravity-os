@@ -1,0 +1,18 @@
+{
+  "name": "Trợ Lý Công Việc & Lịch Tâm Linh Quốc Tú",
+  "short_name": "Nhắc Việc & Tâm Linh",
+  "description": "Ứng dụng quản lý công việc, nhắc lịch kế hoạch định kỳ, theo dõi sinh nhật, ngày Rằm/Mùng 1 và tư vấn Tâm linh - Phong thủy theo tuổi thật.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

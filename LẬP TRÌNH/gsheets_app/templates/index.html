@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity Google Sheets Studio — Quản Trị & Đồng Bộ Dữ Liệu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b0f19;
+      color: #e2e8f0;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #111827;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    .grid-table {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    .grid-table th, .grid-table td {
+      border-right: 1px solid #1e293b;
+      border-bottom: 1px solid #1e293b;
+    }
+    .grid-cell {
+      min-width: 120px;
+      max-width: 320px;
+      padding: 6px 10px;
+      outline: none;
+      transition: background-color 0.12s ease;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .grid-cell:focus {
+      background-color: #1e293b !important;
+      box-shadow: inset 0 0 0 2px #10b981;
+    }
+    .cell-dirty {
+      background-color: rgba(245, 158, 11, 0.16) !important;
+      box-shadow: inset 0 0 0 1px #f59e0b;
+    }
+    .cell-header-row {
+      background-color: #172554;
+      font-weight: 600;
+      color: #93c5fd;
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden select-none">
+
+  <!-- TOP HEADER -->
+  <header class="h-14 bg-slate-900/90 border-b border-slate-800 px-4 flex items-center justify-between shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-lg shadow-inner">
+        G
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-bold text-sm tracking-wide text-white">ANTIGRAVITY GOOGLE SHEETS STUDIO</h1>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-medium">
+            Live OAuth2 Bridge
+          </span>
+        </div>
+        <p class="text-xs text-slate-400">Hệ thống Quản trị, Chỉnh sửa & Đồng bộ Google Sheets Trực tiếp</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <!-- Dedicated Warehouse ERP Button -->
+      <button onclick="openWarehouseErpModal()" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-amber-900/30 transition">
+        <span>📦 Phần Mềm Kho Vật Tư BĐH (Quét Barcode)</span>
+      </button>
+
+      <!-- Open Warehouse Sheet Directly in Grid -->
+      <button onclick="openSpreadsheet('1zHRzUrwouFL1L4IaWlrK257bgXhpLFSUR7VsJkgn5Os')" class="px-3 py-1.5 rounded-lg bg-blue-600/30 hover:bg-blue-600/50 text-blue-200 border border-blue-500/40 font-semibold text-xs transition">
+        Mở Sheet Kho BĐH
+      </button>
+
+      <!-- Quick Create Button -->
+      <button onclick="openCreateModal()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-900/30 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        Tạo Google Sheet Mới (Kho Mẫu)
+      </button>
+
+      <!-- Account Badge -->
+      <div class="flex items-center gap-2.5 bg-slate-800/80 border border-slate-700/70 rounded-lg px-3 py-1.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <div class="text-left">
+          <div id="accName" class="text-xs font-semibold text-slate-200 leading-tight">Tú Nguyễn Quốc</div>
+          <div id="accEmail" class="text-[11px] text-slate-400 mono leading-tight">quoctu37@gmail.com</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN BODY -->
+  <div class="flex-1 flex overflow-hidden">
+
+    <!-- LEFT SIDEBAR: DRIVE FILES & URL INPUT -->
+    <aside class="w-80 bg-slate-900/60 border-r border-slate-800 flex flex-col shrink-0">
+      <!-- Paste URL or ID -->
+      <div class="p-3 border-b border-slate-800">
+        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+          Mở bằng Link hoặc ID Google Sheet
+        </label>
+        <div class="flex gap-1.5">
+          <input id="directUrlInput" type="text" placeholder="Dán link docs.google.com/spreadsheets/..."
+            class="flex-1 bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+            onkeydown="if(event.key==='Enter') openByDirectInput()" />
+          <button onclick="openByDirectInput()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition">
+            Mở
+          </button>
+        </div>
+      </div>
+
+      <!-- Search Drive Spreadsheets -->
+      <div class="p-3 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div class="relative flex-1">
+          <input id="searchDriveInput" type="text" placeholder="Tìm file trên Google Drive..."
+            class="w-full bg-slate-950 border border-slate-700/80 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+            onkeydown="if(event.key==='Enter') loadSpreadsheetList()" />
+          <svg class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </div>
+        <button onclick="loadSpreadsheetList()" title="Làm mới danh sách"
+          class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- File List Header -->
+      <div class="px-3 py-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-900/40">
+        <span>Bảng tính Google Drive của anh</span>
+        <span id="fileCountBadge" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 mono">0</span>
+      </div>
+
+      <!-- Scrollable File List -->
+      <div id="spreadsheetList" class="flex-1 overflow-y-auto divide-y divide-slate-800/60">
+        <div class="p-6 text-center text-xs text-slate-500">Đang tải danh sách Google Sheets...</div>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE -->
+    <main class="flex-1 flex flex-col overflow-hidden bg-slate-950">
+
+      <!-- ACTIVE FILE HEADER & TOOLBAR -->
+      <div class="bg-slate-900/70 border-b border-slate-800 p-3 flex flex-col gap-2.5 shrink-0">
+        <!-- Top Row: File Title & Open Link -->
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-semibold">
+              SHEET
+            </span>
+            <h2 id="activeSheetTitle" class="font-bold text-base text-white truncate">
+              Chọn hoặc tạo một bảng tính để bắt đầu
+            </h2>
+            <span id="activeSheetIdBadge" class="hidden text-[11px] mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700"></span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <a id="openInGoogleBtn" href="https://docs.google.com/spreadsheets/u/0/" target="_blank"
+              class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center gap-1.5 transition">
+              <span>Mở trực tiếp trên Google Sheets</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- Second Row: Tabs & Operations Toolbar -->
+        <div class="flex items-center justify-between gap-3 flex-wrap pt-1 border-t border-slate-800/80">
+          <!-- Sheet Tabs -->
+          <div class="flex items-center gap-1.5 overflow-x-auto py-0.5">
+            <div id="sheetTabsContainer" class="flex items-center gap-1"></div>
+            <button onclick="promptAddSheetTab()" id="btnAddTab" disabled
+              class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-300 text-xs font-medium border border-slate-700 transition">
+              + Thêm Tab
+            </button>
+            <button onclick="promptRenameSheetTab()" id="btnRenameTab" disabled
+              class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-300 text-xs font-medium border border-slate-700 transition">
+              Đổi tên Tab
+            </button>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <!-- Range selector -->
+            <div class="flex items-center bg-slate-950 border border-slate-700 rounded-lg overflow-hidden">
+              <span class="px-2 text-[11px] text-slate-400">Vùng:</span>
+              <input id="rangeInput" type="text" value="A1:M100"
+                class="w-20 bg-transparent px-1.5 py-1 text-xs mono text-slate-200 focus:outline-none"
+                onkeydown="if(event.key==='Enter') reloadCurrentSheetData()" />
+            </div>
+
+            <!-- Value / Formula toggle -->
+            <select id="renderModeSelect" onchange="reloadCurrentSheetData()"
+              class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-200 focus:outline-none">
+              <option value="value">Xem Giá trị</option>
+              <option value="formula">Xem Công thức (=SUM...)</option>
+            </select>
+
+            <button onclick="reloadCurrentSheetData()" id="btnReload" disabled
+              class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs text-slate-200 border border-slate-700 transition">
+              Tải lại
+            </button>
+
+            <button onclick="saveDirtyCells()" id="btnSaveChanges" disabled
+              class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-white font-semibold text-xs flex items-center gap-1 transition">
+              <span>Lưu lên Google Sheet</span>
+              <span id="dirtyCountBadge" class="hidden px-1.5 py-0.2 bg-black/30 rounded-full mono text-[11px]">0</span>
+            </button>
+
+            <button onclick="openAppendRowModal()" id="btnAppendRow" disabled
+              class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white font-semibold text-xs transition">
+              + Thêm Dòng
+            </button>
+
+            <button onclick="formatCurrentSheetHeader()" id="btnFormatHeader" disabled
+              class="px-2.5 py-1 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 disabled:opacity-40 text-indigo-200 border border-indigo-500/40 text-xs font-medium transition">
+              Chuẩn hóa Tiêu đề
+            </button>
+
+            <button onclick="openFindReplaceModal()" id="btnFindReplace" disabled
+              class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 border border-slate-700 text-xs transition">
+              Tìm & Thay thế
+            </button>
+
+            <button onclick="openImportModal()" id="btnImport" disabled
+              class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 border border-slate-700 text-xs transition">
+              Import Excel/CSV
+            </button>
+
+            <!-- Export Dropdown -->
+            <div class="flex items-center rounded-lg overflow-hidden border border-slate-700">
+              <button onclick="exportSpreadsheet('xlsx')" id="btnExportXlsx" disabled
+                class="px-2 py-1 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-[11px] font-semibold text-emerald-400">
+                Xuất .XLSX
+              </button>
+              <button onclick="exportSpreadsheet('csv')" id="btnExportCsv" disabled
+                class="px-2 py-1 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-[11px] font-semibold text-sky-400 border-l border-slate-700">
+                .CSV
+              </button>
+              <button onclick="exportSpreadsheet('pdf')" id="btnExportPdf" disabled
+                class="px-2 py-1 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-[11px] font-semibold text-rose-400 border-l border-slate-700">
+                .PDF
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FORMULA BAR -->
+      <div class="h-9 bg-slate-900 border-b border-slate-800 px-3 flex items-center gap-2 shrink-0">
+        <div id="activeCellRef" class="w-14 text-center py-0.5 rounded bg-slate-800 border border-slate-700 text-xs mono font-semibold text-emerald-400">
+          A1
+        </div>
+        <span class="text-xs italic font-serif text-slate-500 px-1">fx</span>
+        <input id="formulaBarInput" type="text" placeholder="Chọn một ô dưới bảng để xem hoặc sửa giá trị / công thức (VD: =SUM(D2:D10))..."
+          class="flex-1 bg-slate-950 border border-slate-800 rounded px-2.5 py-1 text-xs mono text-slate-200 focus:outline-none focus:border-emerald-500"
+          oninput="onFormulaBarInput(this.value)"
+          onkeydown="if(event.key==='Enter') saveDirtyCells()" />
+      </div>
+
+      <!-- SPREADSHEET GRID AREA -->
+      <div id="gridWrapper" class="flex-1 overflow-auto relative select-text">
+        <!-- Empty Welcome State -->
+        <div id="emptyStatePanel" class="max-w-4xl mx-auto my-10 p-6">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl">
+            <h3 class="text-lg font-bold text-white mb-1">Chào anh Tú! Hệ thống Google Sheets Studio đã kết nối sẵn sàng.</h3>
+            <p class="text-xs text-slate-400 mb-6">
+              Anh có thể chọn bất kỳ bảng tính nào bên cột trái để xem & chỉnh sửa trực tiếp, hoặc khởi tạo ngay một bảng tính chuyên ngành theo mẫu chuẩn bên dưới:
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div onclick="createFromTemplateQuick('px_ems')"
+                class="cursor-pointer group p-4 rounded-xl bg-slate-950/80 hover:bg-blue-950/30 border border-slate-800 hover:border-blue-500/50 transition">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">Mẫu 01 • Thiết bị & Vật tư (PX-EMS)</span>
+                  <span class="text-xs text-slate-500 group-hover:text-blue-400">Tạo ngay →</span>
+                </div>
+                <div class="text-sm font-semibold text-white mb-1">Quản lý Thiết bị & Định mức Nhiên liệu Máy thi công</div>
+                <p class="text-xs text-slate-400">Tự động tính tổng giờ máy, định mức dầu tiêu hao (L/h), theo dõi lịch bảo dưỡng và đo dầu tồn.</p>
+              </div>
+
+              <div onclick="createFromTemplateQuick('finance_xd')"
+                class="cursor-pointer group p-4 rounded-xl bg-slate-950/80 hover:bg-teal-950/30 border border-slate-800 hover:border-teal-500/50 transition">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-xs font-bold text-teal-400 uppercase tracking-wider">Mẫu 02 • Tài chính & Thanh toán XD</span>
+                  <span class="text-xs text-slate-500 group-hover:text-teal-400">Tạo ngay →</span>
+                </div>
+                <div class="text-sm font-semibold text-white mb-1">Kiểm soát Tạm ứng, Giải ngân & Thẩm quyền Phê duyệt</div>
+                <p class="text-xs text-slate-400">Tự động phân loại ngưỡng thẩm quyền (≤50%, 50–75%, >75%), kiểm soát hồ sơ chống xuất toán.</p>
+              </div>
+
+              <div onclick="createFromTemplateQuick('costing_xd')"
+                class="cursor-pointer group p-4 rounded-xl bg-slate-950/80 hover:bg-indigo-950/30 border border-slate-800 hover:border-indigo-500/50 transition">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-xs font-bold text-indigo-400 uppercase tracking-wider">Mẫu 03 • Kế toán Giá thành (TK 154)</span>
+                  <span class="text-xs text-slate-500 group-hover:text-indigo-400">Tạo ngay →</span>
+                </div>
+                <div class="text-sm font-semibold text-white mb-1">Tổng hợp Chi phí 621 / 622 / 623 / 627 & Giá vốn 632</div>
+                <p class="text-xs text-slate-400">Tự động cân đối Dở dang đầu kỳ + Phát sinh trong kỳ - Giá thành nghiệm thu = Dở dang cuối kỳ.</p>
+              </div>
+
+              <div onclick="createFromTemplateQuick('stock_vn30')"
+                class="cursor-pointer group p-4 rounded-xl bg-slate-950/80 hover:bg-purple-950/30 border border-slate-800 hover:border-purple-500/50 transition">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-xs font-bold text-purple-400 uppercase tracking-wider">Mẫu 04 • Chứng khoán & Phái sinh</span>
+                  <span class="text-xs text-slate-500 group-hover:text-purple-400">Tạo ngay →</span>
+                </div>
+                <div class="text-sm font-semibold text-white mb-1">Quản trị Danh mục Đầu tư CANSLIM / VSA</div>
+                <p class="text-xs text-slate-400">Tự động tính giá vốn, lãi/lỗ (%), ngưỡng cắt lỗ (-7%), mục tiêu chốt lời (+20%) và tín hiệu dòng tiền.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actual Table Container -->
+        <div id="tableContainer" class="hidden">
+          <table class="grid-table text-xs text-slate-200 w-max">
+            <thead id="gridThead" class="sticky top-0 z-10 bg-slate-900 text-slate-400 mono"></thead>
+            <tbody id="gridTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- STATUS / SUMMARY FOOTER -->
+      <footer class="h-8 bg-slate-900 border-t border-slate-800 px-4 flex items-center justify-between text-xs text-slate-400 shrink-0">
+        <div class="flex items-center gap-3">
+          <span id="statusMessage" class="text-emerald-400 font-medium">● Sẵn sàng</span>
+          <span id="gridDimensionsInfo" class="mono text-[11px] text-slate-500"></span>
+        </div>
+        <div class="flex items-center gap-4 mono text-[11px]">
+          <span id="statModified">Ô đã sửa: 0</span>
+          <span id="statQuickSum"></span>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- MODAL: CREATE NEW SPREADSHEET -->
+  <div id="createModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-white">Tạo File Google Sheet Mới trên Drive</h3>
+        <button onclick="closeCreateModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Chọn Mẫu Bảng Tính (Template)</label>
+          <select id="newSheetTemplate" onchange="onTemplateSelectChange()"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+            <option value="px_ems">Mẫu 1: Quản lý Thiết bị & Máy thi công (PX-EMS)</option>
+            <option value="finance_xd">Mẫu 2: Kiểm soát Tài chính - Tạm ứng & Thanh toán Xây dựng</option>
+            <option value="costing_xd">Mẫu 3: Kế toán Giá thành Công trình Xây dựng (TK 154)</option>
+            <option value="stock_vn30">Mẫu 4: Quản lý Danh mục Cổ phiếu & Phái sinh VN30</option>
+            <option value="blank">Mẫu 5: Bảng tính Trống (Tùy chỉnh)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Tên File Google Sheet</label>
+          <input id="newSheetTitle" type="text" value="Quản lý Thiết bị & Máy thi công (PX-EMS)"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end gap-2">
+        <button onclick="closeCreateModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">Hủy</button>
+        <button onclick="submitCreateSpreadsheet()" id="btnConfirmCreate"
+          class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">
+          Khởi tạo & Mở ngay
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: APPEND ROW SMART FORM -->
+  <div id="appendModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full p-6 shadow-2xl max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-white">Thêm Dòng Dữ Liệu Mới vào Google Sheet</h3>
+        <button onclick="closeAppendModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <p class="text-xs text-slate-400 mb-4">Nhập giá trị hoặc công thức (bắt đầu bằng dấu <code class="text-emerald-400">=</code>) cho từng cột bên dưới:</p>
+      <div id="appendFormFields" class="flex-1 overflow-y-auto space-y-3 pr-1"></div>
+      <div class="mt-5 pt-3 border-t border-slate-800 flex justify-end gap-2">
+        <button onclick="closeAppendModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">Đóng</button>
+        <button onclick="submitAppendRow()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white">
+          Ghi Dòng Mới lên Google Sheet
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FIND & REPLACE -->
+  <div id="findReplaceModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-white">Tìm kiếm & Thay thế trên Google Sheet</h3>
+        <button onclick="closeFindReplaceModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Từ khóa cần tìm</label>
+          <input id="findInputText" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Thay thế bằng</label>
+          <input id="replaceInputText" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button onclick="closeFindReplaceModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-xs text-slate-300">Hủy</button>
+        <button onclick="submitFindReplace()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">
+          Thực hiện Thay thế
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPORT EXCEL / CSV -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-white">Đồng bộ File Excel (.xlsx) / CSV lên Google Sheet</h3>
+        <button onclick="closeImportModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Chọn file từ máy tính (.xlsx hoặc .csv)</label>
+          <input id="importFileInput" type="file" accept=".xlsx,.csv"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-300" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Chế độ ghi dữ liệu</label>
+          <select id="importModeSelect" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+            <option value="write">Ghi đè từ ô A1 của Tab hiện tại</option>
+            <option value="append">Nối tiếp (Append) vào cuối Tab hiện tại</option>
+          </select>
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button onclick="closeImportModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-xs text-slate-300">Hủy</button>
+        <button onclick="submitImportFile()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">
+          Tải lên & Đồng bộ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PHẦN MỀM KHO VẬT TƯ BĐH TRƯỜNG SƠN 2 (BARCODE ERP) -->
+  <div id="warehouseErpModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-6xl w-full p-5 shadow-2xl max-h-[92vh] flex flex-col">
+      <!-- Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-bold">BARCODE ERP</span>
+            <h3 class="text-base font-bold text-white">PHẦN MỀM QUẢN LÝ KHO VẬT TƯ - BĐH TRƯỜNG SƠN 2 (GOOGLE SHEETS LIVE)</h3>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Hỗ trợ súng quét mã vạch USB / Điện thoại: Tự động tra cứu tồn kho, phát hiện mã mới & lập Phiếu Nhập / Xuất (01-VT / 02-VT)</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="https://docs.google.com/spreadsheets/d/1zHRzUrwouFL1L4IaWlrK257bgXhpLFSUR7VsJkgn5Os/edit" target="_blank"
+            class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold">
+            Mở File Google Sheet Kho BĐH ↗
+          </a>
+          <button onclick="closeWarehouseErpModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm">✕</button>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-4 py-4">
+        <!-- Left Column (7 cols): Barcode Scanner & Voucher Form -->
+        <div class="lg:col-span-7 flex flex-col gap-3">
+          <!-- Barcode Scanner Box (Yellow Highlight like F2/B14 in Excel) -->
+          <div class="bg-amber-500/10 border-2 border-amber-500/60 rounded-xl p-3.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+                <span>🔫 Ô QUÉT MÃ VẠCH (BARCODE / QR) HOẶC GÕ MÃ VẬT TƯ + ENTER</span>
+              </label>
+              <span id="whScanStatus" class="text-[11px] font-semibold text-emerald-400">Sẵn sàng nhận tín hiệu súng quét</span>
+            </div>
+            <div class="flex gap-2">
+              <input id="whBarcodeInput" type="text" placeholder="Đặt con trỏ tại đây và bóp cò súng quét (VD: loc1714, binhoxi, l12r20, hoặc mã mới)..."
+                class="flex-1 bg-slate-950 border border-amber-500/50 rounded-lg px-3 py-2 text-sm mono text-amber-200 placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                onkeydown="if(event.key==='Enter') handleBarcodeScan()" />
+              <button onclick="handleBarcodeScan()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">
+                Quét / Kiểm tra
+              </button>
+            </div>
+            <!-- Quick Add New Item Box (Hidden unless new code detected) -->
+            <div id="whNewItemBox" class="hidden mt-3 pt-3 border-t border-amber-500/30 bg-slate-950/90 rounded-lg p-3">
+              <div class="text-xs font-bold text-rose-400 mb-2">
+                ⚠ Mã vật tư <span id="whNewCodeDisplay" class="mono text-amber-300"></span> chưa có trong DANH MỤC VT! Thêm nhanh ngay tại chỗ:
+              </div>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                <div class="col-span-2">
+                  <label class="block text-[11px] text-slate-400">Tên vật tư, quy cách *</label>
+                  <input id="whNewName" type="text" placeholder="VD: Lọc nhớt động cơ Komatsu" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400">Đơn vị tính</label>
+                  <input id="whNewUnit" type="text" value="Cái" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400">Mã hạng mục</label>
+                  <input id="whNewCat" type="text" value="HM002" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white" />
+                </div>
+              </div>
+              <div class="mt-2 flex justify-end gap-2">
+                <button onclick="document.getElementById('whNewItemBox').classList.add('hidden')" class="px-3 py-1 rounded bg-slate-800 text-xs text-slate-300">Bỏ qua</button>
+                <button onclick="submitQuickNewWarehouseItem()" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+                  + Lưu vào Danh mục & Đưa vào Phiếu
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Voucher Header Info -->
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <button id="tabBtnNhap" onclick="setVoucherType('Nhập kho')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">
+                  📥 LẬP PHIẾU NHẬP KHO (01-VT)
+                </button>
+                <button id="tabBtnXuat" onclick="setVoucherType('Xuất kho')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">
+                  📤 LẬP PHIẾU XUẤT KHO (02-VT)
+                </button>
+              </div>
+              <span id="whVoucherTypeBadge" class="text-xs font-bold text-emerald-400">Chế độ: NHẬP KHO</span>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5 text-xs">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-0.5">Số phiếu tự động</label>
+                <input id="whVoucherNo" type="text" value="N21112601" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 mono font-bold text-emerald-300" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-0.5">Ngày chứng từ</label>
+                <input id="whVoucherDate" type="date" value="2026-11-21" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-0.5">Mã hạng mục mặc định</label>
+                <input id="whVoucherCat" type="text" value="HM002" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-0.5">Người giao / nhận hàng</label>
+                <input id="whVoucherPerson" type="text" value="Lê Hiền Lương" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-0.5">Nhà cung cấp / Tổ đội</label>
+                <input id="whVoucherPartner" type="text" value="Phòng Vật tư - Công ty Phú Xuân" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-0.5">Diễn giải / Lý do</label>
+                <input id="whVoucherDesc" type="text" value="Nhập/Xuất vật tư phục vụ thi công BĐH" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-white" />
+              </div>
+            </div>
+
+            <!-- Voucher Lines Table -->
+            <div class="border border-slate-800 rounded-lg overflow-hidden">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-900 text-slate-300">
+                  <tr>
+                    <th class="py-1.5 px-2 text-left">#</th>
+                    <th class="py-1.5 px-2 text-left">Mã VT</th>
+                    <th class="py-1.5 px-2 text-left">Tên vật tư</th>
+                    <th class="py-1.5 px-2 text-center">ĐVT</th>
+                    <th class="py-1.5 px-2 text-right">Tồn kho</th>
+                    <th class="py-1.5 px-2 text-right">Số lượng</th>
+                    <th class="py-1.5 px-2 text-right">Đơn giá</th>
+                    <th class="py-1.5 px-2 text-center">Xóa</th>
+                  </tr>
+                </thead>
+                <tbody id="whVoucherLinesBody" class="divide-y divide-slate-800/70">
+                  <tr><td colspan="8" class="p-4 text-center text-slate-500">Quét mã vạch ở ô vàng phía trên hoặc bấm "+ Chọn" từ Danh mục bên phải để đưa vật tư vào phiếu</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="flex items-center justify-between pt-2">
+              <button onclick="clearWarehouseVoucherLines()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">
+                Làm mới phiếu
+              </button>
+              <button onclick="submitWarehouseVoucher()" id="btnSubmitWhVoucher"
+                class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg shadow-emerald-900/40">
+                💾 LƯU PHIẾU & CẬP NHẬT TỒN KHO LÊN GOOGLE SHEETS
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column (5 cols): Live Inventory Status & Warnings -->
+        <div class="lg:col-span-5 bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 flex flex-col max-h-[68vh]">
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300">Danh mục & Tồn kho Thời gian thực (30+ mã)</h4>
+            <input id="whFilterInput" type="text" placeholder="Lọc nhanh mã / tên..."
+              oninput="renderWarehouseInventoryList()"
+              class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white focus:outline-none" />
+          </div>
+          <div id="whInventoryListContainer" class="flex-1 overflow-y-auto divide-y divide-slate-800/60 text-xs">
+            <div class="p-4 text-center text-slate-500">Đang đồng bộ dữ liệu tồn kho...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // STATE
+    let currentSpreadsheetId = null;
+    let currentSpreadsheetUrl = null;
+    let currentSheets = [];
+    let activeSheetTitle = "";
+    let activeSheetId = 0;
+    let currentGridData = [];
+    let dirtyCells = {}; // key: "R_C" -> {row, col, a1, value}
+    let selectedCell = { row: 0, col: 0, a1: "A1" };
+
+    const TEMPLATE_TITLES = {
+      px_ems: "Quản lý Thiết bị & Máy thi công (PX-EMS)",
+      finance_xd: "Kiểm soát Tài chính - Tạm ứng & Thanh toán Xây dựng",
+      costing_xd: "Kế toán Giá thành Công trình Xây dựng (TK 154)",
+      stock_vn30: "Quản lý Danh mục Cổ phiếu & Phái sinh VN30",
+      blank: "Bảng tính Antigravity Mới"
+    };
+
+    function colIndexToLetter(colIdx) {
+      let temp, letter = '';
+      let col = colIdx + 1;
+      while (col > 0) {
+        temp = (col - 1) % 26;
+        letter = String.fromCharCode(temp + 65) + letter;
+        col = (col - temp - 1) / 26;
+      }
+      return letter;
+    }
+
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById("statusMessage");
+      el.textContent = (isError ? "⚠ " : "● ") + msg;
+      el.className = isError ? "text-rose-400 font-medium" : "text-emerald-400 font-medium";
+    }
+
+    function enableToolbarButtons(enabled) {
+      const ids = [
+        "btnAddTab", "btnRenameTab", "btnReload", "btnSaveChanges",
+        "btnAppendRow", "btnFormatHeader", "btnFindReplace",
+        "btnImport", "btnExportXlsx", "btnExportCsv", "btnExportPdf"
+      ];
+      ids.forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = !enabled;
+      });
+    }
+
+    // LOAD SPREADSHEET LIST FROM DRIVE
+    async function loadSpreadsheetList() {
+      const q = document.getElementById("searchDriveInput").value.trim();
+      const container = document.getElementById("spreadsheetList");
+      setStatus("Đang tải danh sách Google Sheets từ Drive...");
+      try {
+        const resp = await fetch(`/api/spreadsheets?q=${encodeURIComponent(q)}`);
+        const data = await resp.json();
+        if (!data.ok) {
+          container.innerHTML = `<div class="p-4 text-xs text-rose-400">${data.error || "Không tải được danh sách"}</div>`;
+          setStatus("Lỗi tải danh sách", true);
+          return;
+        }
+        const files = data.spreadsheets || [];
+        document.getElementById("fileCountBadge").textContent = files.length;
+        if (files.length === 0) {
+          container.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">Không tìm thấy bảng tính nào.</div>`;
+          setStatus("Sẵn sàng");
+          return;
+        }
+
+        container.innerHTML = files.map(f => {
+          const isSelected = f.id === currentSpreadsheetId;
+          const dateStr = f.modifiedTime ? new Date(f.modifiedTime).toLocaleString("vi-VN") : "";
+          const owner = (f.owners && f.owners[0]) ? f.owners[0].emailAddress : "";
+          return `
+            <div onclick="openSpreadsheet('${f.id}')"
+              class="p-3 cursor-pointer transition hover:bg-slate-800/70 ${isSelected ? 'bg-emerald-950/40 border-l-4 border-emerald-500' : ''}">
+              <div class="font-semibold text-xs text-slate-100 truncate">${escapeHtml(f.name || "Untitled")}</div>
+              <div class="flex items-center justify-between mt-1 text-[11px] text-slate-400">
+                <span class="truncate max-w-[150px]">${escapeHtml(owner)}</span>
+                <span class="mono text-[10px] text-slate-500">${dateStr}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+        setStatus(`Đã tải ${files.length} bảng tính từ Google Drive`);
+      } catch (err) {
+        setStatus("Lỗi kết nối server: " + err.message, true);
+      }
+    }
+
+    function openByDirectInput() {
+      const val = document.getElementById("directUrlInput").value.trim();
+      if (!val) return;
+      openSpreadsheet(val);
+    }
+
+    // OPEN A SPREADSHEET
+    async function openSpreadsheet(rawIdOrUrl, preferredSheetTitle = null) {
+      setStatus("Đang đọc thông tin bảng tính...");
+      try {
+        const resp = await fetch(`/api/spreadsheet/${encodeURIComponent(rawIdOrUrl)}/info`);
+        const info = await resp.json();
+        if (!info.ok) {
+          setStatus(info.error || "Không mở được bảng tính", true);
+          alert("Không thể mở bảng tính:\n" + (info.error || ""));
+          return;
+        }
+
+        currentSpreadsheetId = info.spreadsheetId;
+        currentSpreadsheetUrl = info.spreadsheetUrl;
+        currentSheets = info.sheets || [];
+
+        document.getElementById("activeSheetTitle").textContent = info.title || "Bảng tính Google Sheets";
+        const badge = document.getElementById("activeSheetIdBadge");
+        badge.textContent = currentSpreadsheetId;
+        badge.classList.remove("hidden");
+
+        const openLink = document.getElementById("openInGoogleBtn");
+        openLink.href = currentSpreadsheetUrl;
+
+        enableToolbarButtons(true);
+
+        if (preferredSheetTitle) {
+          const found = currentSheets.find(s => s.title === preferredSheetTitle);
+          if (found) {
+            activeSheetTitle = found.title;
+            activeSheetId = found.sheetId;
+          }
+        }
+        if (!activeSheetTitle || !currentSheets.some(s => s.title === activeSheetTitle)) {
+          activeSheetTitle = currentSheets[0] ? currentSheets[0].title : "Sheet1";
+          activeSheetId = currentSheets[0] ? currentSheets[0].sheetId : 0;
+        }
+
+        renderSheetTabs();
+        await reloadCurrentSheetData();
+        loadSpreadsheetList();
+      } catch (err) {
+        setStatus("Lỗi mở bảng tính: " + err.message, true);
+      }
+    }
+
+    function renderSheetTabs() {
+      const container = document.getElementById("sheetTabsContainer");
+      container.innerHTML = currentSheets.map(s => {
+        const active = s.title === activeSheetTitle;
+        return `
+          <button onclick="switchSheetTab('${escapeJs(s.title)}', ${s.sheetId})"
+            class="px-3 py-1 rounded-lg text-xs font-semibold transition ${
+              active
+                ? 'bg-emerald-600 text-white shadow'
+                : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700'
+            }">
+            ${escapeHtml(s.title)}
+          </button>
+        `;
+      }).join("");
+    }
+
+    async function switchSheetTab(title, sheetId) {
+      if (Object.keys(dirtyCells).length > 0) {
+        if (!confirm("Anh có ô vừa sửa chưa lưu. Chuyển tab sẽ bỏ qua thay đổi chưa lưu. Tiếp tục?")) {
+          return;
+        }
+      }
+      activeSheetTitle = title;
+      activeSheetId = sheetId;
+      renderSheetTabs();
+      await reloadCurrentSheetData();
+    }
+
+    // READ & RENDER GRID
+    async function reloadCurrentSheetData() {
+      if (!currentSpreadsheetId) return;
+      const rangeVal = document.getElementById("rangeInput").value.trim() || "A1:M100";
+      const modeVal = document.getElementById("renderModeSelect").value;
+      setStatus(`Đang đọc dữ liệu '${activeSheetTitle}' (${rangeVal})...`);
+      try {
+        const url = `/api/spreadsheet/${encodeURIComponent(currentSpreadsheetId)}/read?sheet=${encodeURIComponent(activeSheetTitle)}&range=${encodeURIComponent(rangeVal)}&mode=${modeVal}`;
+        const resp = await fetch(url);
+        const data = await resp.json();
+        if (!data.ok) {
+          setStatus(data.error || "Lỗi đọc dữ liệu", true);
+          return;
+        }
+        currentGridData = data.rows || [];
+        dirtyCells = {};
+        updateDirtyBadge();
+        renderGrid(currentGridData);
+        setStatus(`Đã đồng bộ '${activeSheetTitle}' (${currentGridData.length} dòng dữ liệu)`);
+      } catch (err) {
+        setStatus("Lỗi tải dữ liệu: " + err.message, true);
+      }
+    }
+
+    function renderGrid(rows) {
+      document.getElementById("emptyStatePanel").classList.add("hidden");
+      const tableContainer = document.getElementById("tableContainer");
+      tableContainer.classList.remove("hidden");
+
+      const maxCols = Math.max(
+        10,
+        rows.reduce((acc, r) => Math.max(acc, (r || []).length), 0) + 2
+      );
+      const maxRows = Math.max(20, rows.length + 5);
+
+      document.getElementById("gridDimensionsInfo").textContent =
+        `Tab: ${activeSheetTitle} | Hiển thị: ${maxRows} dòng × ${maxCols} cột`;
+
+      // Render Header A, B, C...
+      const thead = document.getElementById("gridThead");
+      let headHtml = `<tr><th class="w-12 py-1.5 text-center bg-slate-900 border-b border-slate-700">#</th>`;
+      for (let c = 0; c < maxCols; c++) {
+        headHtml += `<th class="py-1.5 px-2 text-center bg-slate-900 border-b border-slate-700 font-semibold">${colIndexToLetter(c)}</th>`;
+      }
+      headHtml += `</tr>`;
+      thead.innerHTML = headHtml;
+
+      // Render Body
+      const tbody = document.getElementById("gridTbody");
+      let bodyHtml = "";
+      for (let r = 0; r < maxRows; r++) {
+        const rowArr = rows[r] || [];
+        const isHeaderRow = r === 0 && rowArr.some(x => x !== "");
+        bodyHtml += `<tr>`;
+        bodyHtml += `<td class="text-center mono text-[11px] text-slate-500 bg-slate-900/90 px-2 select-none">${r + 1}</td>`;
+        for (let c = 0; c < maxCols; c++) {
+          const val = rowArr[c] !== undefined && rowArr[c] !== null ? String(rowArr[c]) : "";
+          const a1 = `${colIndexToLetter(c)}${r + 1}`;
+          const isNumeric = val !== "" && !isNaN(Number(val.replace(/,/g, "")));
+          bodyHtml += `<td
+            id="cell_${r}_${c}"
+            data-row="${r}"
+            data-col="${c}"
+            data-a1="${a1}"
+            contenteditable="true"
+            spellcheck="false"
+            onfocus="onCellFocus(${r}, ${c}, '${a1}')"
+            oninput="onCellInput(${r}, ${c}, '${a1}', this)"
+            class="grid-cell ${isHeaderRow ? 'cell-header-row' : 'bg-slate-950/60'} ${isNumeric ? 'text-right mono text-emerald-300' : ''}">${escapeHtml(val)}</td>`;
+        }
+        bodyHtml += `</tr>`;
+      }
+      tbody.innerHTML = bodyHtml;
+      computeQuickStats();
+    }
+
+    function onCellFocus(r, c, a1) {
+      selectedCell = { row: r, col: c, a1 };
+      document.getElementById("activeCellRef").textContent = a1;
+      const cellEl = document.getElementById(`cell_${r}_${c}`);
+      document.getElementById("formulaBarInput").value = cellEl ? cellEl.innerText : "";
+    }
+
+    function onCellInput(r, c, a1, el) {
+      const newVal = el.innerText;
+      const origVal = (currentGridData[r] && currentGridData[r][c] !== undefined) ? String(currentGridData[r][c]) : "";
+      const key = `${r}_${c}`;
+      if (newVal !== origVal) {
+        dirtyCells[key] = { row: r, col: c, a1, value: newVal };
+        el.classList.add("cell-dirty");
+      } else {
+        delete dirtyCells[key];
+        el.classList.remove("cell-dirty");
+      }
+      if (selectedCell.a1 === a1) {
+        document.getElementById("formulaBarInput").value = newVal;
+      }
+      updateDirtyBadge();
+    }
+
+    function onFormulaBarInput(val) {
+      const { row, col, a1 } = selectedCell;
+      const cellEl = document.getElementById(`cell_${row}_${col}`);
+      if (!cellEl) return;
+      cellEl.innerText = val;
+      onCellInput(row, col, a1, cellEl);
+    }
+
+    function updateDirtyBadge() {
+      const count = Object.keys(dirtyCells).length;
+      const badge = document.getElementById("dirtyCountBadge");
+      document.getElementById("statModified").textContent = `Ô đã sửa: ${count}`;
+      if (count > 0) {
+        badge.textContent = count;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    function computeQuickStats() {
+      let nums = [];
+      currentGridData.forEach((row, rIdx) => {
+        if (rIdx === 0) return;
+        (row || []).forEach(cell => {
+          const n = Number(String(cell).replace(/,/g, ""));
+          if (cell !== "" && !isNaN(n)) nums.push(n);
+        });
+      });
+      if (nums.length > 0) {
+        const sum = nums.reduce((a, b) => a + b, 0);
+        document.getElementById("statQuickSum").textContent =
+          `Số lượng ô số: ${nums.length} | Tổng tạm tính: ${sum.toLocaleString("vi-VN")}`;
+      } else {
+        document.getElementById("statQuickSum").textContent = "";
+      }
+    }
+
+    // SAVE DIRTY CELLS TO GOOGLE SHEETS
+    async function saveDirtyCells() {
+      const keys = Object.keys(dirtyCells);
+      if (!currentSpreadsheetId || keys.length === 0) {
+        setStatus("Không có ô nào thay đổi cần lưu.");
+        return;
+      }
+      setStatus(`Đang lưu ${keys.length} ô lên Google Sheets...`);
+      const updates = keys.map(k => ({
+        range: dirtyCells[k].a1,
+        data: [[dirtyCells[k].value]]
+      }));
+
+      try {
+        const resp = await fetch(`/api/spreadsheet/${encodeURIComponent(currentSpreadsheetId)}/write`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sheet: activeSheetTitle, updates })
+        });
+        const res = await resp.json();
+        if (!res.ok) {
+          setStatus(res.error || "Lỗi lưu dữ liệu", true);
+          alert("Lỗi lưu dữ liệu: " + (res.error || ""));
+          return;
+        }
+        setStatus(res.message || "Đã lưu thành công!");
+        await reloadCurrentSheetData();
+      } catch (err) {
+        setStatus("Lỗi kết nối khi lưu: " + err.message, true);
+      }
+    }
+
+    // ADD / RENAME SHEET TAB
+    async function promptAddSheetTab() {
+      if (!currentSpreadsheetId) return;
+      const title = prompt("Nhập tên Tab (Sheet) mới:");
+      if (!title || !title.trim()) return;
+      setStatus(`Đang tạo tab '${title}'...`);
+      const resp = await fetch(`/api/spreadsheet/${encodeURIComponent(currentSpreadsheetId)}/add-sheet`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: title.trim() })
+      });
+      const res = await resp.json();
+      if (!res.ok) {
+        setStatus(res.error || "Không tạo được tab", true);
+        return;
+      }
+      await openSpreadsheet(currentSpreadsheetId, title.trim());
+    }
+
+    async function promptRenameSheetTab() {
+      if (!currentSpreadsheetId) return;
+      const newTitle = prompt(`Đổi tên Tab '${activeSheetTitle}' thành:`, activeSheetTitle);
+      if (!newTitle || !newTitle.trim() || newTitle.trim() === activeSheetTitle) return;
+      setStatus(`Đang đổi tên tab thành '${newTitle}'...`);
+      const resp = await fetch(`/api/spreadsheet/${encodeURIComponent(currentSpreadsheetId)}/rename-sheet`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sheetId: activeSheetId, title: newTitle.trim() })
+      });
+      const res = await resp.json();
+      if (!res.ok) {
+        setStatus(res.error || "Lỗi đổi tên tab", true);
+        return;
+      }
+      activeSheetTitle = newTitle.trim();
+      await openSpreadsheet(currentSpreadsheetId, activeSheetTitle);
+    }
+
+    // FORMAT HEADER
+    async function formatCurrentSheetHeader() {
+      if (!currentSpreadsheetId) return;
+      const colCount = Math.max(8, (currentGridData[0] || []).length);
+      setStatus("Đang chuẩn hóa định dạng tiêu đề & căn chỉnh cột...");
+      const resp = await fetch(`/api/spreadsheet/${encodeURIComponent(currentSpreadsheetId)}/format-header`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sheetId: activeSheetId, colCount })
+      });
+      const res = await resp.json();
+      if (res.ok) {
+        setStatus(res.message);
+      } else {
+        setStatus(res.error || "Lỗi định dạng", true);
+      }
+    }
+
+    // CREATE MODAL & TEMPLATES
+    function openCreateModal() {
+      document.getElementById("createModal").classList.remove("hidden");
+    }
+    function closeCreateModal() {
+      document.getElementById("createModal").classList.add("hidden");
+    }
+    function onTemplateSelectChange() {
+      const key = document.getElementById("newSheetTemplate").value;
+      document.getElementById("newSheetTitle").value = TEMPLATE_TITLES[key] || "Bảng tính Mới";
+    }
+
+    async function createFromTemplateQuick(templateKey) {
+      document.getElementById("newSheetTemplate").value = templateKey;
+      document.getElementById("newSheetTitle").value = TEMPLATE_TITLES[templateKey] || "Bảng tính Mới";
+      await submitCreateSpreadsheet();
+    }
+
+    async function submitCreateSpreadsheet() {
+      const template = document.getElementById("newSheetTemplate").value;
+      const title = document.getElementById("newSheetTitle").value.trim() || "Bảng tính Antigravity";
+      const btn = document.getElementById("btnConfirmCreate");
+      btn.disabled = true;
+      btn.textContent = "Đang khởi tạo trên Google Drive...";
+      setStatus(`Đang tạo file Google Sheet '${title}'...`);
+
+      try {
+        const resp = await fetch("/api/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ template, title })
+        });
+        const res = await resp.json();
+        closeCreateModal();
+        if (!res.ok) {
+          setStatus(res.error || "Không tạo được bảng tính", true);
+          alert("Lỗi: " + (res.error || ""));
+          return;
+        }
+        setStatus(res.message);
+        await openSpreadsheet(res.spreadsheetId);
+      } catch (err) {
+        setStatus("Lỗi tạo bảng tính: " + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Khởi tạo & Mở ngay";
+      }
+    }
+
+    // APPEND ROW MODAL
+    function openAppendRowModal() {
+      if (!currentSpreadsheetId) return;
+      const headers = (currentGridData[0] && currentGridData[0].length > 0)
+        ? currentGridData[0]
+        : ["Cột A", "Cột B", "Cột C", "Cột D", "Cột E"];
+
+      const container = document.getElementById("appendFormFields");
+      container.innerHTML = headers.map((h, idx) => `
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">
+            <span class="mono text-emerald-400">[${colIndexToLetter(idx)}]</span> ${escapeHtml(h || `Cột ${colIndexToLetter(idx)}`)}
+          </label>
+          <input type="text" data-append-col="${idx}" placeholder="Nhập giá trị hoặc công thức..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+      `).join("");
+      document.getElementById("appendModal").classList.remove("hidden");
+    }
+
+    function closeAppendModal() {
+      document.getElementById("appendModal").classList.add("hidden");
+    }
+
+    async function submitAppendRow() {
+      const inputs = document.querySelectorAll("[data-append-col]");
+      const row = Array.from(inputs).map(inp => inp.value);
+      setStatus("Đang thêm dòng mới vào Google Sheet...");
+      const resp = await fetch(`/api/spreadsheet/${encodeURIComponent(currentSpreadsheetId)}/append`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sheet: activeSheetTitle, rows: [row] })
+      });
+      const res = await resp.json();
+      closeAppendModal();
+      if (!res.ok) {
+        setStatus(res.error || "Lỗi thêm dòng", true);
+        return;
+      }
+      setStatus(res.message);
+      await reloadCurrentSheetData();
+    }
+
+    // FIND & REPLACE MODAL
+    function openFindReplaceModal() {
+      document.getElementById("findReplaceModal").classList.remove("hidden");
+    }
+    function closeFindReplaceModal() {
+      document.getElementById("findReplaceModal").classList.add("hidden");
+    }
+    async function submitFindReplace() {
+      const find = document.getElementById("findInputText").value;
+      const replace = document.getElementById("replaceInputText").value;
+      if (!find) return;
+      setStatus(`Đang tìm '${find}' và thay bằng '${replace}'...`);
+      const resp = await fetch(`/api/spreadsheet/${encodeURIComponent(currentSpreadsheetId)}/find-replace`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ find, replace })
+      });
+      const res = await resp.json();
+      closeFindReplaceModal();
+      if (res.ok) {
+        setStatus(res.message);
+        await reloadCurrentSheetData();
+      } else {
+        setStatus(res.error || "Lỗi tìm & thay thế", true);
+      }
+    }
+
+    // IMPORT & EXPORT
+    function openImportModal() {
+      document.getElementById("importModal").classList.remove("hidden");
+    }
+    function closeImportModal() {
+      document.getElementById("importModal").classList.add("hidden");
+    }
+    async function submitImportFile() {
+      const fileInput = document.getElementById("importFileInput");
+      if (!fileInput.files || !fileInput.files[0]) {
+        alert("Vui lòng chọn một file .xlsx hoặc .csv");
+        return;
+      }
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+      formData.append("sheet", activeSheetTitle);
+      formData.append("mode", document.getElementById("importModeSelect").value);
+
+      setStatus("Đang tải file lên và đồng bộ vào Google Sheets...");
+      const resp = await fetch(`/api/spreadsheet/${encodeURIComponent(currentSpreadsheetId)}/import`, {
+        method: "POST",
+        body: formData
+      });
+      const res = await resp.json();
+      closeImportModal();
+      if (res.ok) {
+        setStatus(res.message);
+        await reloadCurrentSheetData();
+      } else {
+        setStatus(res.error || "Lỗi import file", true);
+        alert("Lỗi: " + (res.error || ""));
+      }
+    }
+
+    function exportSpreadsheet(fmt) {
+      if (!currentSpreadsheetId) return;
+      const url = `/api/spreadsheet/${encodeURIComponent(currentSpreadsheetId)}/export?format=${fmt}&sheet=${encodeURIComponent(activeSheetTitle)}`;
+      window.open(url, "_blank");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+    function escapeJs(str) {
+      return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    // INITIALIZE ON LOAD
+    window.addEventListener("DOMContentLoaded", () => {
+      loadSpreadsheetList();
+      openSpreadsheet("1zHRzUrwouFL1L4IaWlrK257bgXhpLFSUR7VsJkgn5Os");
+    });
+
+    // =========================================================================
+    // BARCODE WAREHOUSE ERP LOGIC (KHO VẬT TƯ BĐH TRƯỜNG SƠN 2)
+    // =========================================================================
+    const WAREHOUSE_SHEET_ID = "1zHRzUrwouFL1L4IaWlrK257bgXhpLFSUR7VsJkgn5Os";
+    let whItems = [];
+    let whVoucherType = "Nhập kho";
+    let whVoucherLines = []; // [{code, name, unit, stockQty, qty, price}]
+
+    async function openWarehouseErpModal() {
+      document.getElementById("warehouseErpModal").classList.remove("hidden");
+      await loadWarehouseData();
+      setTimeout(() => document.getElementById("whBarcodeInput").focus(), 150);
+    }
+
+    function closeWarehouseErpModal() {
+      document.getElementById("warehouseErpModal").classList.add("hidden");
+    }
+
+    async function loadWarehouseData() {
+      const container = document.getElementById("whInventoryListContainer");
+      try {
+        const resp = await fetch(`/api/warehouse/info?spreadsheetId=${WAREHOUSE_SHEET_ID}`);
+        const data = await resp.json();
+        if (!data.ok) {
+          container.innerHTML = `<div class="p-4 text-rose-400">${data.error || "Lỗi đọc dữ liệu kho"}</div>`;
+          return;
+        }
+        whItems = data.items || [];
+        renderWarehouseInventoryList();
+      } catch (err) {
+        container.innerHTML = `<div class="p-4 text-rose-400">Lỗi kết nối: ${err.message}</div>`;
+      }
+    }
+
+    function renderWarehouseInventoryList() {
+      const q = (document.getElementById("whFilterInput").value || "").trim().toLowerCase();
+      const container = document.getElementById("whInventoryListContainer");
+      const filtered = whItems.filter(it =>
+        !q || it.code.toLowerCase().includes(q) || it.name.toLowerCase().includes(q)
+      );
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="p-4 text-center text-slate-500">Không tìm thấy vật tư phù hợp.</div>`;
+        return;
+      }
+      container.innerHTML = filtered.map(it => {
+        const warnClass = it.warning.includes("HẾT HÀNG")
+          ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
+          : it.warning.includes("MUA GẤP")
+            ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+            : "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
+        return `
+          <div class="p-2.5 flex items-center justify-between gap-2 hover:bg-slate-900/80">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="mono font-bold text-amber-300">${escapeHtml(it.code)}</span>
+                <span class="text-[10px] px-1.5 py-0.2 rounded border ${warnClass}">${escapeHtml(it.warning)}</span>
+              </div>
+              <div class="text-slate-200 truncate">${escapeHtml(it.name)}</div>
+              <div class="text-[11px] text-slate-400">ĐVT: ${escapeHtml(it.unit)} | Tồn: <b class="text-white mono">${it.stockQty}</b> (Min: ${it.minQty})</div>
+            </div>
+            <button onclick="addItemToVoucherByCode('${escapeJs(it.code)}')"
+              class="px-2.5 py-1 rounded bg-blue-600/30 hover:bg-blue-600 text-blue-200 hover:text-white border border-blue-500/40 font-semibold text-[11px] shrink-0 transition">
+              + Đưa vào phiếu
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function setVoucherType(vType) {
+      whVoucherType = vType;
+      const btnNhap = document.getElementById("tabBtnNhap");
+      const btnXuat = document.getElementById("tabBtnXuat");
+      const badge = document.getElementById("whVoucherTypeBadge");
+      const noInput = document.getElementById("whVoucherNo");
+      if (vType === "Nhập kho") {
+        btnNhap.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white";
+        btnXuat.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300";
+        badge.textContent = "Chế độ: NHẬP KHO (01-VT)";
+        badge.className = "text-xs font-bold text-emerald-400";
+        if (noInput.value.startsWith("X")) noInput.value = "N" + noInput.value.slice(1);
+      } else {
+        btnXuat.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white";
+        btnNhap.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300";
+        badge.textContent = "Chế độ: XUẤT KHO (02-VT)";
+        badge.className = "text-xs font-bold text-amber-400";
+        if (noInput.value.startsWith("N")) noInput.value = "X" + noInput.value.slice(1);
+      }
+      renderVoucherLines();
+    }
+
+    function handleBarcodeScan() {
+      const inp = document.getElementById("whBarcodeInput");
+      const code = (inp.value || "").trim();
+      if (!code) return;
+
+      const found = whItems.find(it => it.code.toLowerCase() === code.toLowerCase());
+      const statusEl = document.getElementById("whScanStatus");
+      if (found) {
+        document.getElementById("whNewItemBox").classList.add("hidden");
+        addItemToVoucherByCode(found.code);
+        statusEl.textContent = `✅ Đã quét: ${found.code} (${found.name}) - Tồn: ${found.stockQty} ${found.unit}`;
+        statusEl.className = "text-[11px] font-semibold text-emerald-400";
+        inp.value = "";
+        inp.focus();
+      } else {
+        statusEl.textContent = `⚠ Phát hiện mã mới '${code}' chưa có trong Danh mục!`;
+        statusEl.className = "text-[11px] font-semibold text-amber-400";
+        document.getElementById("whNewCodeDisplay").textContent = code;
+        document.getElementById("whNewName").value = "";
+        document.getElementById("whNewItemBox").classList.remove("hidden");
+        document.getElementById("whNewName").focus();
+      }
+    }
+
+    function addItemToVoucherByCode(code) {
+      const found = whItems.find(it => it.code.toLowerCase() === code.toLowerCase());
+      if (!found) return;
+      const existing = whVoucherLines.find(l => l.code.toLowerCase() === code.toLowerCase());
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        whVoucherLines.push({
+          code: found.code,
+          name: found.name,
+          unit: found.unit,
+          stockQty: found.stockQty,
+          qty: 1,
+          price: 150000
+        });
+      }
+      renderVoucherLines();
+    }
+
+    function renderVoucherLines() {
+      const tbody = document.getElementById("whVoucherLinesBody");
+      if (whVoucherLines.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-500">Quét mã vạch ở ô vàng phía trên hoặc bấm "+ Đưa vào phiếu" từ Danh mục bên phải</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = whVoucherLines.map((l, idx) => {
+        const overStock = whVoucherType === "Xuất kho" && l.qty > l.stockQty;
+        return `
+          <tr class="${overStock ? 'bg-rose-950/40' : 'bg-slate-900/40'}">
+            <td class="py-1.5 px-2 mono text-slate-400">${idx + 1}</td>
+            <td class="py-1.5 px-2 mono font-bold text-amber-300">${escapeHtml(l.code)}</td>
+            <td class="py-1.5 px-2 text-slate-200">${escapeHtml(l.name)} ${overStock ? '<span class="text-rose-400 font-bold">(❌ Vượt tồn!)</span>' : ''}</td>
+            <td class="py-1.5 px-2 text-center">${escapeHtml(l.unit)}</td>
+            <td class="py-1.5 px-2 text-right mono font-bold ${l.stockQty <= 0 ? 'text-rose-400' : 'text-emerald-400'}">${l.stockQty}</td>
+            <td class="py-1.5 px-2 text-right">
+              <input type="number" min="0.1" step="1" value="${l.qty}"
+                onchange="whVoucherLines[${idx}].qty = Number(this.value); renderVoucherLines();"
+                class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-right mono text-white" />
+            </td>
+            <td class="py-1.5 px-2 text-right">
+              <input type="number" min="0" step="1000" value="${l.price}"
+                onchange="whVoucherLines[${idx}].price = Number(this.value);"
+                class="w-24 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-right mono text-white" />
+            </td>
+            <td class="py-1.5 px-2 text-center">
+              <button onclick="whVoucherLines.splice(${idx}, 1); renderVoucherLines();" class="text-rose-400 hover:text-rose-300">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function clearWarehouseVoucherLines() {
+      whVoucherLines = [];
+      renderVoucherLines();
+    }
+
+    async function submitQuickNewWarehouseItem() {
+      const code = document.getElementById("whNewCodeDisplay").textContent.trim();
+      const name = document.getElementById("whNewName").value.trim();
+      const unit = document.getElementById("whNewUnit").value.trim() || "Cái";
+      const catCode = document.getElementById("whNewCat").value.trim() || "HM002";
+      if (!name) {
+        alert("Vui lòng nhập Tên vật tư!");
+        return;
+      }
+      const statusEl = document.getElementById("whScanStatus");
+      statusEl.textContent = `Đang lưu mã mới '${code}' vào Danh mục Google Sheet...`;
+
+      const resp = await fetch("/api/warehouse/add-item", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ spreadsheetId: WAREHOUSE_SHEET_ID, code, name, unit, catCode })
+      });
+      const res = await resp.json();
+      if (!res.ok) {
+        alert("Lỗi: " + (res.error || ""));
+        return;
+      }
+      document.getElementById("whNewItemBox").classList.add("hidden");
+      document.getElementById("whBarcodeInput").value = "";
+      await loadWarehouseData();
+      addItemToVoucherByCode(code);
+      statusEl.textContent = res.message;
+      document.getElementById("whBarcodeInput").focus();
+    }
+
+    async function submitWarehouseVoucher() {
+      if (whVoucherLines.length === 0) {
+        alert("Vui lòng quét hoặc chọn ít nhất 1 mặt hàng vào phiếu!");
+        return;
+      }
+      const btn = document.getElementById("btnSubmitWhVoucher");
+      btn.disabled = true;
+      btn.textContent = "Đang ghi sổ Nhật ký & cập nhật Tồn kho Google Sheets...";
+
+      try {
+        const payload = {
+          spreadsheetId: WAREHOUSE_SHEET_ID,
+          type: whVoucherType,
+          voucherNo: document.getElementById("whVoucherNo").value.trim(),
+          date: document.getElementById("whVoucherDate").value,
+          catCode: document.getElementById("whVoucherCat").value.trim(),
+          person: document.getElementById("whVoucherPerson").value.trim(),
+          partner: document.getElementById("whVoucherPartner").value.trim(),
+          desc: document.getElementById("whVoucherDesc").value.trim(),
+          lines: whVoucherLines
+        };
+        const resp = await fetch("/api/warehouse/save-voucher", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const res = await resp.json();
+        if (!res.ok) {
+          alert("Lỗi lưu phiếu: " + (res.error || ""));
+          return;
+        }
+        whVoucherLines = [];
+        renderVoucherLines();
+        closeWarehouseErpModal();
+        setStatus(res.message);
+        await openSpreadsheet(WAREHOUSE_SHEET_ID, res.targetSheet);
+      } catch (err) {
+        alert("Lỗi kết nối: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "💾 LƯU PHIẾU & CẬP NHẬT TỒN KHO LÊN GOOGLE SHEETS";
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: tro-ly-cong-viec-tam-linh
+    runtime: python
+    buildCommand: ""
+    startCommand: python server.py
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: ZALO_BOT_TOKEN
+        sync: false
+      - key: ZALO_CHAT_ID
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

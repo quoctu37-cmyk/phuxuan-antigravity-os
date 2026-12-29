@@ -1,0 +1,1310 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+    --bg-dark: #080A10;
+    --bg-card: rgba(16, 22, 35, 0.65);
+    --bg-card-hover: rgba(26, 35, 54, 0.85);
+    --border-color: rgba(255, 255, 255, 0.08);
+    --border-glow-pink: rgba(254, 44, 85, 0.4);
+    --border-glow-cyan: rgba(37, 244, 238, 0.4);
+    
+    --tiktok-pink: #FE2C55;
+    --tiktok-cyan: #25F4EE;
+    --tiktok-black: #010101;
+    --tiktok-white: #FFFFFF;
+    
+    --text-main: #F3F4F6;
+    --text-muted: #9CA3AF;
+    --text-dim: #6B7280;
+    
+    --shadow-pink: 0 0 15px rgba(254, 44, 85, 0.35);
+    --shadow-cyan: 0 0 15px rgba(37, 244, 238, 0.35);
+    --shadow-card: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--tiktok-pink);
+}
+
+body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image: 
+        radial-gradient(circle at 10% 20%, rgba(254, 44, 85, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(37, 244, 238, 0.08) 0%, transparent 40%);
+    background-attachment: fixed;
+}
+
+/* App Layout Grid */
+.app-container {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* Header Section */
+header {
+    background: rgba(8, 10, 16, 0.8);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border-color);
+    padding: 1.25rem 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo-container {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.logo-icon {
+    width: 38px;
+    height: 38px;
+    background: linear-gradient(135deg, var(--tiktok-pink) 0%, var(--tiktok-cyan) 100%);
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: 800;
+    font-size: 1.5rem;
+    color: var(--tiktok-black);
+    text-shadow: 1px 1px 0px var(--tiktok-white);
+    box-shadow: var(--shadow-pink);
+    position: relative;
+    overflow: hidden;
+}
+
+.logo-icon::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(45deg, transparent, rgba(255,255,255,0.3), transparent);
+    transform: rotate(45deg);
+    animation: shine 3s infinite;
+}
+
+.logo-text {
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(to right, var(--tiktok-white) 60%, var(--text-muted));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.logo-badge {
+    background: linear-gradient(90deg, var(--tiktok-pink), #FF6B8B);
+    color: white;
+    font-size: 0.7rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 20px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Nav Menu & Tabs */
+.nav-tabs {
+    display: flex;
+    gap: 0.5rem;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 0.35rem;
+    border-radius: 30px;
+    border: 1px solid var(--border-color);
+}
+
+.tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 0.6rem 1.25rem;
+    border-radius: 25px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.tab-btn:hover {
+    color: var(--text-main);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.tab-btn.active {
+    color: var(--tiktok-black);
+    background: var(--tiktok-white);
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
+}
+
+/* Layout Main Content */
+.main-wrapper {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 2rem;
+    padding: 2rem;
+    max-width: 1600px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+@media (max-width: 1200px) {
+    .main-wrapper {
+        grid-template-columns: 1fr;
+    }
+    
+    .sidebar-preview {
+        position: static !important;
+        margin: 0 auto;
+    }
+}
+
+.content-section {
+    display: none;
+    animation: fadeIn 0.4s ease-out forwards;
+}
+
+.content-section.active {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+}
+
+/* Glassmorphism Cards */
+.glass-card {
+    background: var(--bg-card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    padding: 1.75rem;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.glass-card:hover {
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.glass-card.highlight-pink:hover {
+    border-color: var(--border-glow-pink);
+    box-shadow: var(--shadow-pink), var(--shadow-card);
+}
+
+.glass-card.highlight-cyan:hover {
+    border-color: var(--border-glow-cyan);
+    box-shadow: var(--shadow-cyan), var(--shadow-card);
+}
+
+/* Titles and Typography */
+h2.section-title {
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+h2.section-title span.glow-text-pink {
+    color: var(--tiktok-pink);
+    text-shadow: 0 0 10px rgba(254, 44, 85, 0.3);
+}
+
+h2.section-title span.glow-text-cyan {
+    color: var(--tiktok-cyan);
+    text-shadow: 0 0 10px rgba(37, 244, 238, 0.3);
+}
+
+p.section-subtitle {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    margin-bottom: 1.5rem;
+    line-height: 1.5;
+}
+
+h3.card-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Quick Stats Row */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.25rem;
+}
+
+.stat-box {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    transition: all 0.3s ease;
+}
+
+.stat-box:hover {
+    background: rgba(255, 255, 255, 0.05);
+    transform: translateY(-2px);
+}
+
+.stat-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 1.4rem;
+}
+
+.stat-box.pink .stat-icon {
+    background: rgba(254, 44, 85, 0.1);
+    color: var(--tiktok-pink);
+}
+
+.stat-box.cyan .stat-icon {
+    background: rgba(37, 244, 238, 0.1);
+    color: var(--tiktok-cyan);
+}
+
+.stat-box.orange .stat-icon {
+    background: rgba(249, 115, 22, 0.1);
+    color: #F97316;
+}
+
+.stat-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.stat-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+/* Playbook / Step-by-Step System */
+.playbook-container {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.steps-timeline {
+    position: relative;
+    padding-left: 2rem;
+}
+
+.steps-timeline::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 5px;
+    bottom: 5px;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--tiktok-pink), var(--tiktok-cyan), rgba(255, 255, 255, 0.05));
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 2rem;
+}
+
+.timeline-item:last-child {
+    margin-bottom: 0;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -2rem;
+    top: 4px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--bg-dark);
+    border: 3px solid var(--tiktok-pink);
+    z-index: 2;
+    transition: all 0.3s ease;
+}
+
+.timeline-item.active .timeline-marker {
+    border-color: var(--tiktok-cyan);
+    box-shadow: 0 0 8px var(--tiktok-cyan);
+    transform: scale(1.2);
+}
+
+.timeline-content {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.25rem;
+}
+
+.timeline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+}
+
+.timeline-title {
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.timeline-badge {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-muted);
+}
+
+.timeline-item.active .timeline-badge {
+    background: rgba(37, 244, 238, 0.15);
+    color: var(--tiktok-cyan);
+}
+
+.timeline-body {
+    margin-top: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    padding-top: 1rem;
+}
+
+.timeline-body strong {
+    color: var(--text-main);
+}
+
+.checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    background: rgba(0, 0, 0, 0.15);
+    padding: 0.75rem;
+    border-radius: 8px;
+    border-left: 3px solid var(--tiktok-pink);
+}
+
+.checklist-item.cyan {
+    border-left-color: var(--tiktok-cyan);
+}
+
+.checklist-icon {
+    font-size: 1.1rem;
+    line-height: 1;
+    margin-top: 0.1rem;
+}
+
+.checklist-text {
+    flex: 1;
+}
+
+/* Script Generator Form & UI */
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+}
+
+@media (max-width: 768px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.form-group.full-width {
+    grid-column: span 2;
+}
+
+@media (max-width: 768px) {
+    .form-group.full-width {
+        grid-column: span 1;
+    }
+}
+
+label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+input[type="text"], select, textarea {
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    transition: all 0.3s ease;
+    width: 100%;
+}
+
+input[type="text"]:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--tiktok-cyan);
+    box-shadow: 0 0 10px rgba(37, 244, 238, 0.15);
+    background: rgba(0, 0, 0, 0.5);
+}
+
+textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+.neon-btn {
+    background: linear-gradient(90deg, var(--tiktok-pink), #FF4D74);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0.85rem 1.75rem;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    box-shadow: var(--shadow-pink);
+}
+
+.neon-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 22px rgba(254, 44, 85, 0.6);
+}
+
+.neon-btn:active {
+    transform: translateY(0);
+}
+
+.neon-btn.cyan-btn {
+    background: linear-gradient(90deg, var(--tiktok-cyan), #44FFF9);
+    color: var(--tiktok-black);
+    box-shadow: var(--shadow-cyan);
+}
+
+.neon-btn.cyan-btn:hover {
+    box-shadow: 0 0 22px rgba(37, 244, 238, 0.6);
+}
+
+/* Output Script Display */
+.output-box {
+    margin-top: 1.5rem;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.5rem;
+    animation: fadeIn 0.5s ease;
+}
+
+.output-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 0.75rem;
+    margin-bottom: 1.25rem;
+}
+
+.output-title {
+    font-weight: 700;
+    color: var(--tiktok-cyan);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.icon-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: all 0.2s ease;
+}
+
+.icon-btn:hover {
+    background: var(--tiktok-white);
+    color: var(--tiktok-black);
+}
+
+.script-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.script-section {
+    background: rgba(255, 255, 255, 0.02);
+    border-left: 4px solid var(--tiktok-pink);
+    border-radius: 0 8px 8px 0;
+    padding: 0.85rem 1.25rem;
+}
+
+.script-section.hook {
+    border-left-color: var(--tiktok-pink);
+}
+
+.script-section.body {
+    border-left-color: var(--tiktok-cyan);
+}
+
+.script-section.cta {
+    border-left-color: #F97316;
+}
+
+.script-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.5rem;
+    color: var(--text-muted);
+}
+
+.script-text {
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--text-main);
+}
+
+.script-note {
+    font-size: 0.8rem;
+    font-style: italic;
+    color: var(--text-dim);
+    margin-top: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+/* Hook List Cards */
+.hooks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin-top: 1rem;
+}
+
+.hook-card {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    transition: all 0.2s ease;
+}
+
+.hook-card:hover {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(37, 244, 238, 0.2);
+}
+
+.hook-main {
+    flex: 1;
+}
+
+.hook-tag {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--tiktok-pink);
+    margin-bottom: 0.25rem;
+}
+
+.hook-title-text {
+    font-weight: 600;
+    font-size: 0.95rem;
+    line-height: 1.4;
+}
+
+.hook-rating {
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: rgba(37, 244, 238, 0.1);
+    color: var(--tiktok-cyan);
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+/* Phone Simulator Sidebar Panel */
+.sidebar-preview {
+    position: sticky;
+    top: 90px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    height: fit-content;
+}
+
+/* Beautiful Interactive Phone Screen */
+.phone-mockup {
+    width: 320px;
+    height: 640px;
+    background: #000000;
+    border: 11px solid #1f2937;
+    border-radius: 40px;
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8), 0 0 20px rgba(254, 44, 85, 0.15);
+    margin: 0 auto;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+}
+
+/* Phone Speaker & Camera Notch */
+.phone-notch {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 140px;
+    height: 22px;
+    background: #1f2937;
+    border-radius: 0 0 16px 16px;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.phone-camera {
+    width: 8px;
+    height: 8px;
+    background: #111827;
+    border-radius: 50%;
+    margin-left: 45px;
+}
+
+/* Phone Info Bar */
+.phone-status-bar {
+    height: 38px;
+    padding: 12px 24px 0 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: white;
+    position: absolute;
+    top: 0;
+    width: 100%;
+    z-index: 9;
+}
+
+.status-right {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+/* TikTok Mobile FYP Viewport */
+.tiktok-viewport {
+    flex: 1;
+    position: relative;
+    background: linear-gradient(180deg, #111827, #030712);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Video Demo Placeholder Background */
+.tiktok-bg-gradient {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(45deg, #1e1b4b, #31102f, #082f49);
+    background-size: 400% 400%;
+    animation: gradientFlow 15s ease infinite;
+    z-index: 1;
+}
+
+/* FYP Header: Following / For You */
+.fyp-header {
+    position: absolute;
+    top: 40px;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    gap: 1.25rem;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.85rem;
+    font-weight: 700;
+    z-index: 8;
+}
+
+.fyp-header span.active {
+    color: white;
+    border-bottom: 2px solid white;
+    padding-bottom: 3px;
+}
+
+/* Sidebar TikTok Buttons (Like, Comment, Share, Disk) */
+.tiktok-sidebar-actions {
+    position: absolute;
+    right: 8px;
+    bottom: 90px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.1rem;
+    z-index: 8;
+}
+
+.avatar-wrapper {
+    position: relative;
+    margin-bottom: 0.35rem;
+}
+
+.tiktok-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid white;
+    background: #4b5563;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: bold;
+    color: white;
+    font-size: 0.9rem;
+}
+
+.avatar-plus {
+    position: absolute;
+    bottom: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--tiktok-pink);
+    color: white;
+    border-radius: 50%;
+    width: 16px;
+    height: 16px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 0.7rem;
+    font-weight: 800;
+}
+
+.tiktok-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: white;
+    gap: 0.2rem;
+    cursor: pointer;
+}
+
+.tiktok-action-icon {
+    font-size: 1.55rem;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+}
+
+.tiktok-action-btn span {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+
+.tiktok-disc {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, #111, #444, #111, #444, #111);
+    border: 6px solid #222;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    animation: rotateDisc 4s linear infinite;
+    margin-top: 0.35rem;
+}
+
+.tiktok-disc-inner {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--tiktok-pink);
+}
+
+/* TikTok Bottom Description Panel */
+.tiktok-overlay-info {
+    position: absolute;
+    bottom: 54px;
+    left: 12px;
+    right: 60px;
+    z-index: 8;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.tiktok-username {
+    font-weight: 700;
+    font-size: 0.88rem;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+
+.tiktok-desc-text {
+    font-size: 0.8rem;
+    line-height: 1.35;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.tiktok-music {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    width: 150px;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+
+.marquee-music {
+    display: inline-block;
+    animation: marquee 8s linear infinite;
+    padding-left: 100%;
+}
+
+/* TikTok Bottom Navigation Bar */
+.tiktok-nav-bar {
+    height: 48px;
+    background: #000000;
+    border-top: 0.5px solid rgba(255,255,255,0.12);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    z-index: 9;
+}
+
+.tiktok-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 0.58rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tiktok-nav-item.active {
+    color: white;
+}
+
+.tiktok-nav-item i {
+    font-size: 1.1rem;
+    margin-bottom: 2px;
+}
+
+.tiktok-plus-btn {
+    position: relative;
+    width: 38px;
+    height: 24px;
+    background: white;
+    border-radius: 7px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: black;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.tiktok-plus-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -3px;
+    width: 100%;
+    height: 100%;
+    background: var(--tiktok-cyan);
+    border-radius: 7px;
+    z-index: -1;
+}
+
+.tiktok-plus-btn::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: -3px;
+    width: 100%;
+    height: 100%;
+    background: var(--tiktok-pink);
+    border-radius: 7px;
+    z-index: -2;
+}
+
+/* Safe Zone Overlay Guide lines */
+.safe-zone-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 2px dashed rgba(244, 63, 94, 0);
+    z-index: 7;
+    pointer-events: none;
+    transition: all 0.3s ease;
+}
+
+.safe-zone-overlay.visible {
+    border-color: rgba(244, 63, 94, 0.7);
+    background: rgba(244, 63, 94, 0.05);
+}
+
+.safe-zone-line {
+    position: absolute;
+    background: rgba(244, 63, 94, 0.5);
+    display: none;
+}
+
+.safe-zone-overlay.visible .safe-zone-line {
+    display: block;
+}
+
+.safe-zone-line.top {
+    top: 90px;
+    left: 0;
+    right: 0;
+    height: 1px;
+}
+
+.safe-zone-line.bottom {
+    bottom: 110px;
+    left: 0;
+    right: 0;
+    height: 1px;
+}
+
+.safe-zone-line.right {
+    top: 0;
+    bottom: 0;
+    right: 56px;
+    width: 1px;
+}
+
+.safe-zone-badge {
+    position: absolute;
+    top: 95px;
+    left: 10px;
+    background: rgba(244, 63, 94, 0.95);
+    color: white;
+    font-size: 0.55rem;
+    padding: 0.15rem 0.35rem;
+    border-radius: 4px;
+    font-weight: 700;
+    display: none;
+    pointer-events: auto;
+}
+
+.safe-zone-overlay.visible .safe-zone-badge {
+    display: block;
+}
+
+/* Switch & Controls under simulator */
+.sim-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border-color);
+    padding: 1rem;
+    border-radius: 14px;
+}
+
+.control-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 46px;
+    height: 24px;
+}
+
+.toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(255,255,255,0.1);
+    transition: .3s;
+    border-radius: 24px;
+    border: 1px solid var(--border-color);
+}
+
+.toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 16px;
+    width: 16px;
+    left: 3px;
+    bottom: 3px;
+    background-color: var(--text-muted);
+    transition: .3s;
+    border-radius: 50%;
+}
+
+input:checked + .toggle-slider {
+    background-color: var(--tiktok-cyan);
+}
+
+input:checked + .toggle-slider:before {
+    transform: translateX(22px);
+    background-color: var(--tiktok-black);
+}
+
+/* Niche Selection / Warmup Details */
+.grid-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.25rem;
+}
+
+.detail-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.25rem;
+    transition: all 0.3s ease;
+}
+
+.detail-card:hover {
+    background: rgba(255,255,255,0.04);
+    transform: translateY(-2px);
+    border-color: rgba(254, 44, 85, 0.2);
+}
+
+.detail-card h4 {
+    color: var(--text-main);
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.detail-card p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+
+/* Hashtag Grid Output */
+.tags-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.tag-badge {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-color);
+    color: var(--tiktok-cyan);
+    padding: 0.35rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.tag-badge:hover {
+    background: var(--tiktok-cyan);
+    color: var(--tiktok-black);
+    box-shadow: var(--shadow-cyan);
+}
+
+/* Engagement Calculator Form */
+.calc-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1rem;
+}
+
+@media (max-width: 576px) {
+    .calc-form {
+        grid-template-columns: 1fr;
+    }
+}
+
+.calc-result-box {
+    margin-top: 1.25rem;
+    padding: 1.25rem;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    text-align: center;
+}
+
+.calc-val {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--tiktok-cyan);
+}
+
+.calc-val.good {
+    color: var(--tiktok-cyan);
+    text-shadow: 0 0 10px rgba(37, 244, 238, 0.2);
+}
+
+.calc-val.average {
+    color: #F97316;
+}
+
+.calc-val.low {
+    color: var(--tiktok-pink);
+    text-shadow: 0 0 10px rgba(254, 44, 85, 0.2);
+}
+
+.calc-lbl {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-top: 0.25rem;
+}
+
+/* Keyframe Animations */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shine {
+    0% { transform: translateX(-100%) rotate(45deg); }
+    50% { transform: translateX(100%) rotate(45deg); }
+    100% { transform: translateX(100%) rotate(45deg); }
+}
+
+@keyframes rotateDisc {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes marquee {
+    0% { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(-100%, 0, 0); }
+}
+
+@keyframes gradientFlow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}

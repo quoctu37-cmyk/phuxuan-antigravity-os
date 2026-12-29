@@ -1,0 +1,563 @@
+<script>
+// ============================================================
+// CLIENT-SIDE JAVASCRIPT: CLIENT.JS.HTML
+// ĐIỀU KHIỂN LOGIC FORM & TIMELINE TRỰC QUAN TRÊN SIDEBAR
+// ============================================================
+
+// Khai báo bộ nhớ cache tạm thời trên Client
+let cachedDevices = [];
+let cachedLocations = [];
+let cachedUnits = [];
+
+// Khởi chạy khi tài liệu HTML tải xong hoàn toàn
+document.addEventListener('DOMContentLoaded', () => {
+  // Thiết lập ngày mặc định trên Form là ngày hôm nay (giờ địa phương)
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('ngayBanGiao').value = today;
+  
+  // 🌟 Đặt mặc định ngày kết thúc lọc lịch sử là ngày hiện tại thưa Sếp!
+  document.getElementById('historyEndDate').value = today;
+  
+  // Tải dữ liệu ban đầu từ Google Sheets
+  loadInitialData();
+  
+  // Thiết lập cảm biến kéo thả ảnh/PDF để AI đọc tự động
+  setupDragAndDrop();
+  
+  // Tự động nhận diện nếu đang mở ở chế độ Modal lớn để kích hoạt giao diện Fullscreen
+  detectDisplayMode();
+});
+
+// ============================================================
+// 1. TẢI DỮ LIỆU ĐẦU VÀO (DANH MỤC THIẾT BỊ & THAM CHIẾU)
+// ============================================================
+function loadInitialData() {
+  showOverlay(true, 'Đang kết nối dữ liệu...');
+  
+  // Gọi hàm Google Apps Script chạy ngầm ở Backend
+  google.script.run
+    .withSuccessHandler(function(response) {
+      showOverlay(false);
+      if (response.success) {
+        cachedDevices = response.devices;
+        cachedLocations = response.locations;
+        cachedUnits = response.units;
+        
+        // Đổ dữ liệu vào các select dropdown trên Form
+        populateDropdowns();
+        
+        // Tự động điền Số Lệnh lũy tiến tiếp theo nhận từ Backend
+        if (response.nextMaLenh) {
+          document.getElementById('maLenh').value = response.nextMaLenh;
+        }
+      } else {
+        showToast('error', 'Lỗi tải dữ liệu: ' + response.error);
+      }
+    })
+    .withFailureHandler(function(err) {
+      showOverlay(false);
+      showToast('error', 'Không thể kết nối máy chủ Google.');
+    })
+    .getInitialData();
+}
+
+// Hàm đổ dữ liệu mảng vào select HTML
+function populateDropdowns() {
+  const selectMa = document.getElementById('maThietBi');
+  const selectHistMa = document.getElementById('historyMaThietBi');
+  const selectGiao = document.getElementById('donViGiao');
+  const selectNhan = document.getElementById('donViNhan');
+  const selectDen = document.getElementById('diaDiemDen');
+
+  // Làm sạch các dropdown cũ
+  selectMa.innerHTML = '<option value="">-- Chọn thiết bị --</option>';
+  selectHistMa.innerHTML = '<option value="">-- Chọn thiết bị để tra cứu --</option>';
+  selectGiao.innerHTML = '<option value="">-- Chọn đơn vị giao --</option>';
+  selectNhan.innerHTML = '<option value="">-- Chọn đơn vị nhận --</option>';
+  selectDen.innerHTML = '<option value="">-- Chọn địa điểm đến --</option>';
+
+  // 1. Đổ danh sách thiết bị
+  cachedDevices.forEach(d => {
+    const text = `${d.ma} - ${d.ten} (${d.loai})`;
+    
+    const optForm = document.createElement('option');
+    optForm.value = d.ma;
+    optForm.textContent = text;
+    selectMa.appendChild(optForm);
+
+    const optHist = document.createElement('option');
+    optHist.value = d.ma;
+    optHist.textContent = text;
+    selectHistMa.appendChild(optHist);
+  });
+
+  // 2. Đổ danh sách đơn vị bàn giao & tiếp nhận
+  cachedUnits.forEach(unit => {
+    const optGiao = document.createElement('option');
+    optGiao.value = unit;
+    optGiao.textContent = unit;
+    selectGiao.appendChild(optGiao);
+
+    const optNhan = document.createElement('option');
+    optNhan.value = unit;
+    optNhan.textContent = unit;
+    selectNhan.appendChild(optNhan);
+  });
+
+  // 3. Đổ danh sách địa điểm đến
+  cachedLocations.forEach(loc => {
+    const optDen = document.createElement('option');
+    optDen.value = loc;
+    optDen.textContent = loc;
+    selectDen.appendChild(optDen);
+  });
+}
+
+// ============================================================
+// 2. XỬ LÝ KHI NGƯỜI DÙNG CHỌN MÃ THIẾT BỊ (REALTIME LOOKUP)
+// ============================================================
+function onDeviceSelect(maTb) {
+  const quickInfo = document.getElementById('quickInfo');
+  const inputDi = document.getElementById('diaDiemDi');
+  
+  if (!maTb) {
+    quickInfo.style.display = 'none';
+    inputDi.value = '';
+    return;
+  }
+
+  showOverlay(true, 'Đang truy vấn vị trí hiện tại...');
+
+  google.script.run
+    .withSuccessHandler(function(response) {
+      showOverlay(false);
+      if (response.success) {
+        const d = response.details;
+        
+        document.getElementById('infoTen').textContent = d.ten;
+        document.getElementById('infoLoai').textContent = d.loai;
+        document.getElementById('infoViTriCu').textContent = d.viTriHienTai;
+        quickInfo.style.display = 'block';
+
+        inputDi.value = d.viTriHienTai;
+        
+        const selectGiao = document.getElementById('donViGiao');
+        if (d.donViHienTai) {
+          selectGiao.value = d.donViHienTai;
+        }
+      } else {
+        showToast('error', 'Lỗi truy xuất vị trí: ' + response.error);
+      }
+    })
+    .withFailureHandler(function(err) {
+      showOverlay(false);
+      showToast('error', 'Lỗi kết nối máy chủ khi tra cứu.');
+    })
+    .getDeviceDetails(maTb);
+}
+
+// ============================================================
+// 3. XỬ LÝ LƯU PHIẾU ĐIỀU CHUYỂN (FORM SUBMISSION)
+// ============================================================
+function handleFormSubmit(event) {
+  event.preventDefault();
+
+  const maThietBi = document.getElementById('maThietBi').value;
+  const ngayBanGiao = document.getElementById('ngayBanGiao').value;
+  const maLenh = document.getElementById('maLenh').value;
+  const donViGiao = document.getElementById('donViGiao').value;
+  const donViNhan = document.getElementById('donViNhan').value;
+  const diaDiemDi = document.getElementById('diaDiemDi').value;
+  const diaDiemDen = document.getElementById('diaDiemDen').value;
+  const dauBanGiao = document.getElementById('dauBanGiao').value;
+  const tinhTrang = document.getElementById('tinhTrang').value;
+  const nguoiBanGiao = document.getElementById('nguoiBanGiao').value;
+  const ghiChu = document.getElementById('ghiChu').value;
+
+  const matchedDevice = cachedDevices.find(d => d.ma === maThietBi);
+  const tenThietBi = matchedDevice ? matchedDevice.ten : '';
+  const loaiThietBi = matchedDevice ? matchedDevice.loai : '';
+
+  if (diaDiemDi.trim().toLowerCase() === diaDiemDen.trim().toLowerCase()) {
+    showToast('error', 'Lỗi: Địa điểm đi và đến trùng nhau!');
+    return;
+  }
+
+  showOverlay(true, 'Đang tiến hành đồng bộ dữ liệu...');
+  document.getElementById('btnSubmit').disabled = true;
+
+  const payload = {
+    maThietBi,
+    tenThietBi,
+    loaiThietBi,
+    ngayBanGiao,
+    maLenh,
+    donViGiao,
+    donViNhan,
+    diaDiemDi,
+    diaDiemDen,
+    dauBanGiao,
+    tinhTrang,
+    nguoiBanGiao,
+    ghiChu
+  };
+
+  google.script.run
+    .withSuccessHandler(function(response) {
+      showOverlay(false);
+      document.getElementById('btnSubmit').disabled = false;
+      
+      if (response.success) {
+        showToast('success', `Đồng bộ thành công! Mã phiếu: ${response.maPhieu}`);
+        
+        document.getElementById('transferForm').reset();
+        document.getElementById('quickInfo').style.display = 'none';
+        document.getElementById('ngayBanGiao').value = new Date().toISOString().split('T')[0];
+        
+        google.script.run
+          .withSuccessHandler(function(nextCode) {
+            document.getElementById('maLenh').value = nextCode;
+          })
+          .getNextMaLenh();
+          
+      } else {
+        showToast('error', 'Đồng bộ thất bại: ' + response.error);
+      }
+    })
+    .withFailureHandler(function(err) {
+      showOverlay(false);
+      document.getElementById('btnSubmit').disabled = false;
+      showToast('error', 'Lỗi kết nối đồng bộ.');
+    })
+    .saveTransfer(payload);
+}
+
+// Hàm lắng nghe thay đổi của bộ lọc Lịch sử (Thiết bị và Khoảng thời gian)
+function onHistoryFilterChange() {
+  const maTb = document.getElementById('historyMaThietBi').value;
+  loadEquipmentTimeline(maTb);
+}
+
+// ============================================================
+// 4. KẾT XUẤT TIMELINE DÒNG LỊCH SỬ THỜI GIAN THỜI GIAN THỰC (CÓ LỌC NGÀY)
+// ============================================================
+function loadEquipmentTimeline(maTb) {
+  const container = document.getElementById('timelineContainer');
+  const summary = document.getElementById('timelineSummary');
+  
+  if (!maTb) {
+    summary.style.display = 'none';
+    container.innerHTML = '<div class="no-data-placeholder">🔍 Vui lòng chọn một thiết bị ở ô trên để truy xuất toàn bộ dòng lịch sử điều động...</div>';
+    return;
+  }
+
+  // Lấy giá trị khoảng ngày lọc
+  const startVal = document.getElementById('historyStartDate').value;
+  const endVal = document.getElementById('historyEndDate').value;
+  
+  const startDate = startVal ? new Date(startVal) : null;
+  const endDate = endVal ? new Date(endVal) : null;
+
+  showOverlay(true, 'Đang kết xuất lịch trình di chuyển...');
+
+  google.script.run
+    .withSuccessHandler(function(response) {
+      showOverlay(false);
+      if (response.success) {
+        let list = response.timeline;
+        
+        // 🌟 Bộ lọc khoảng thời gian thời gian thực thưa Sếp!
+        if (startDate || endDate) {
+          list = list.filter(item => {
+            // Chuyển đổi định dạng ngày dd/MM/yyyy từ backend thành Date object
+            const parts = item.ngay.split('/');
+            const itemDate = new Date(parts[2], parts[1] - 1, parts[0]);
+            
+            if (startDate && itemDate < startDate) return false;
+            if (endDate && itemDate > endDate) return false;
+            return true;
+          });
+        }
+        
+        if (list.length === 0) {
+          summary.style.display = 'none';
+          container.innerHTML = '<div class="no-data-placeholder">📭 Không có giao dịch điều chuyển nào phát sinh trong khoảng thời gian đã chọn.</div>';
+          return;
+        }
+
+        const matched = cachedDevices.find(d => d.ma === maTb);
+        document.getElementById('timelineDeviceName').textContent = matched ? matched.ten : maTb;
+        document.getElementById('totalTransfers').textContent = list.length;
+        summary.style.display = 'block';
+
+        let html = '';
+        list.forEach(item => {
+          let statusDot = '🟢';
+          if (item.tinhTrang.includes('sửa chữa')) statusDot = '🟡';
+          if (item.tinhTrang.includes('Hỏng hóc') || item.tinhTrang.includes('nặng')) statusDot = '🔴';
+          if (item.tinhTrang.includes('dưỡng')) statusDot = '🔵';
+
+          const codeLabel = item.maLenh ? ` | 📜 Lệnh: ${item.maLenh}` : '';
+
+          html += `
+            <div class="timeline-card">
+              <div class="tl-header">
+                <span class="tl-date">📅 ${item.ngay}</span>
+                <span class="tl-id">${item.maPhieu}${codeLabel}</span>
+              </div>
+              <div class="tl-route">
+                <span class="tl-loc">${item.diaDiemDi}</span>
+                <span class="tl-arrow">➡️</span>
+                <span class="tl-loc">${item.diaDiemDen}</span>
+              </div>
+              <div class="tl-details">
+                <div class="tl-row">Trạng thái bàn giao: <span>${statusDot} ${item.tinhTrang}</span></div>
+                <div class="tl-row">Đơn vị bàn giao: <span>${item.donViGiao}</span></div>
+                <div class="tl-row">Đơn vị tiếp nhận: <span>${item.donViNhan}</span></div>
+                <div class="tl-row">Nhiên liệu bàn giao: <span>⛽ ${item.dau} Lít</span></div>
+                ${item.nguoiGiao ? `<div class="tl-row">Người bàn giao: <span>👤 ${item.nguoiGiao}</span></div>` : ''}
+                ${item.ghiChu ? `<div class="tl-row" style="margin-top: 6px; font-style: italic; color: var(--text-muted);">Ghi chú: "${item.ghiChu}"</div>` : ''}
+              </div>
+            </div>
+          `;
+        });
+        
+        container.innerHTML = html;
+      } else {
+        showToast('error', 'Lỗi tải lịch trình: ' + response.error);
+      }
+    })
+    .withFailureHandler(function(err) {
+      showOverlay(false);
+      showToast('error', 'Lỗi kết nối khi kết xuất báo cáo lịch trình.');
+    })
+    .getEquipmentTimeline(maTb);
+}
+
+// ============================================================
+// 5. 🌟 LẬP TRÌNH BỘ AI OCR: ĐỌC FILE LỆNH & TỰ ĐỘNG ĐIỀN FORM
+// ============================================================
+function triggerFileInput() {
+  document.getElementById('ocrFileInput').click();
+}
+
+function setupDragAndDrop() {
+  const dropzone = document.getElementById('ocrDropzone');
+  
+  ['dragenter', 'dragover'].forEach(eventName => {
+    dropzone.addEventListener(eventName, (e) => {
+      e.preventDefault();
+      dropzone.style.borderColor = 'var(--accent-success)';
+      dropzone.style.background = 'rgba(16, 185, 129, 0.05)';
+    }, false);
+  });
+
+  ['dragleave', 'drop'].forEach(eventName => {
+    dropzone.addEventListener(eventName, (e) => {
+      e.preventDefault();
+      dropzone.style.borderColor = 'var(--accent-primary)';
+      dropzone.style.background = 'transparent';
+    }, false);
+  });
+
+  dropzone.addEventListener('drop', (e) => {
+    const dt = e.dataTransfer;
+    const files = dt.files;
+    if (files.length > 0) {
+      processOCRFile(files[0]);
+    }
+  }, false);
+}
+
+function handleFileSelected(e) {
+  const files = e.target.files;
+  if (files.length > 0) {
+    processOCRFile(files[0]);
+  }
+}
+
+function processOCRFile(file) {
+  showOverlay(true, 'AI đang đọc tài liệu...');
+  const reader = new FileReader();
+  
+  reader.onload = function(event) {
+    const base64Data = event.target.result.split(',')[1];
+    const mimeType = file.type;
+    
+    // Gọi hàm Backend xử lý Advanced OCR trên Google Drive
+    google.script.run
+      .withSuccessHandler(function(response) {
+        showOverlay(false);
+        if (response.success) {
+          showToast('success', 'AI đã bóc tách dữ liệu thành công!');
+          // Tự động phân tích và điền vào Form
+          parseAndPopulateOCRText(response.text);
+        } else {
+          showToast('error', 'Lỗi đọc file: ' + response.error);
+        }
+      })
+      .withFailureHandler(function(err) {
+        showOverlay(false);
+        showToast('error', 'Lỗi kết nối máy chủ OCR.');
+      })
+      .parseDocumentOCR(base64Data, mimeType);
+  };
+  
+  reader.readAsDataURL(file);
+}
+
+// 🌟 BỘ PHÂN TÍCH REGEX & KEYWORDS ĐỂ TỰ ĐỘNG ĐIỀN FORM CHO SẾP
+function parseAndPopulateOCRText(text) {
+  if (!text) return;
+  const textLower = text.toLowerCase();
+
+  // 1. Dò Mã thiết bị mẫu TB-xxx
+  const maMatch = text.match(/(TB-\d+)/i);
+  if (maMatch) {
+    const ma = maMatch[1].toUpperCase();
+    const select = document.getElementById('maThietBi');
+    // Kiểm tra xem mã máy có tồn tại trong danh mục không
+    const exists = Array.from(select.options).some(opt => opt.value === ma);
+    if (exists) {
+      select.value = ma;
+      onDeviceSelect(ma); // Tự kích hoạt lookup địa điểm đi
+    }
+  }
+
+  // 2. Dò Mã số lệnh dạng xxx/LĐ-xx hoặc xx/LĐ
+  const lenhMatch = text.match(/(\d+[\/\\-]\w+[\/\\-]\w+|\d+[\/\\-]\w+)/i);
+  if (lenhMatch) {
+    document.getElementById('maLenh').value = lenhMatch[1].toUpperCase();
+  }
+
+  // 3. Dò Nhiên liệu dầu phát sinh (ví dụ: "150 lít" hoặc "120 lit")
+  const dauMatch = textLower.match(/(\d+)\s*(lít|lit|l)/);
+  if (dauMatch) {
+    document.getElementById('dauBanGiao').value = parseInt(dauMatch[1]);
+  }
+
+  // 4. Dò Địa điểm đến dựa vào Danh sách địa điểm đã khai báo
+  cachedLocations.forEach(loc => {
+    if (textLower.includes(loc.toLowerCase())) {
+      document.getElementById('diaDiemDen').value = loc;
+    }
+  });
+
+  // 5. Dò Đơn vị tiếp nhận dựa vào Danh sách đơn vị
+  cachedUnits.forEach(unit => {
+    if (textLower.includes(unit.toLowerCase())) {
+      document.getElementById('donViNhan').value = unit;
+    }
+  });
+
+  // 6. Dò Ngày bàn giao dạng dd/mm/yyyy hoặc yyyy-mm-dd
+  const dateMatch = text.match(/(\d{2})[\/\\-](\d{2})[\/\\-](\d{4})/);
+  if (dateMatch) {
+    const formattedDate = `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`;
+    document.getElementById('ngayBanGiao').value = formattedDate;
+  }
+  
+  // Tự động điền Ghi chú
+  document.getElementById('ghiChu').value = "AI tự động bóc tách từ tài liệu lệnh gốc.";
+}
+
+// ============================================================
+// 6. 🌟 TRUY XUẤT PHÓNG TO / THU NHỎ MÀN HÌNH (FULLSCREEN LOGIC)
+// ============================================================
+function toggleFullscreen() {
+  const isCurrentlyFullscreen = document.body.classList.contains('fullscreen-mode');
+  
+  if (isCurrentlyFullscreen) {
+    // Sếp đang ở chế độ Modal lớn ➡️ Đóng Dialog lớn để quay lại Sidebar
+    google.script.host.close();
+  } else {
+    // Sếp đang ở chế độ Sidebar nhỏ ➡️ Kích hoạt mở rộng toàn màn hình
+    google.script.run.showFullscreenDialog();
+  }
+}
+
+function detectDisplayMode() {
+  // Nếu chiều rộng của cửa sổ lớn hơn 500px, hệ thống tự hiểu đang ở chế độ Fullscreen Modal
+  if (window.innerWidth > 500) {
+    document.body.classList.add('fullscreen-mode');
+    const btn = document.getElementById('toggleFullscreenBtn');
+    if (btn) btn.innerHTML = '<span>⛶</span> Thu nhỏ';
+  }
+}
+
+// ============================================================
+// 7. 🌟 TRUY XUẤT XUẤT BÁO CÁO EXCEL VÀ PDF THỜI GIAN THỰC
+// ============================================================
+function exportData(type) {
+  showOverlay(true, 'Đang tiến hành trích xuất dữ liệu...');
+  
+  google.script.run
+    .withSuccessHandler(function(response) {
+      showOverlay(false);
+      if (response.success) {
+        showToast('success', `Trích xuất ${type} hoàn tất! Tự động tải xuống sau 1 giây.`);
+        // Mở cửa sổ tải file tự động từ liên kết Google cấp
+        const win = window.open(response.url, '_blank');
+        if (!win) {
+          showToast('error', 'Trình duyệt của Sếp đã chặn popup. Hãy cho phép mở cửa sổ mới.');
+        }
+      } else {
+        showToast('error', 'Trích xuất thất bại: ' + response.error);
+      }
+    })
+    .withFailureHandler(function(err) {
+      showOverlay(false);
+      showToast('error', 'Không thể kết nối máy chủ xuất file.');
+    })
+    .exportDataReport(type);
+}
+
+// ============================================================
+// 8. CÁC HÀM TIỆN ÍCH DÙNG CHUNG (HELPER FUNCTIONS)
+// ============================================================
+
+// Chuyển đổi qua lại giữa các Tabs
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-content').forEach(tab => {
+    tab.classList.remove('active');
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.remove('active');
+  });
+
+  document.getElementById(tabId).classList.add('active');
+  btn.classList.add('active');
+
+  if (tabId === 'historyTab') {
+    const histMa = document.getElementById('historyMaThietBi').value;
+    if (histMa) {
+      loadEquipmentTimeline(histMa);
+    }
+  }
+}
+
+// Hiển thị/Ẩn lớp phủ xoay loading tròn
+function showOverlay(show, text = 'Đang xử lý...') {
+  const overlay = document.getElementById('loadingOverlay');
+  const textEl = overlay.querySelector('.loading-text');
+  
+  if (textEl) textEl.textContent = text;
+  
+  if (show) {
+    overlay.classList.add('show');
+  } else {
+    overlay.classList.remove('show');
+  }
+}
+
+// Hiển thị hộp thông báo Toast góc màn hình tự động biến mất
+function showToast(type, message) {
+  const toast = document.getElementById('toast');
+  toast.className = `toast ${type} show`;
+  toast.textContent = message;
+  
+  setTimeout(() => {
+    toast.classList.remove('show');
+  }, 4000);
+}
+</script>

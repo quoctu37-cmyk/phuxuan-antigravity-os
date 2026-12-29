@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Điều Chuyển Thiết Bị</title>
+    <!-- Nhúng CSS tùy chỉnh -->
+    <?!= include('style.css.html'); ?>
+  </head>
+  <body>
+    <!-- Lớp phủ Loading hiệu ứng quay tròn -->
+    <div id="loadingOverlay" class="loading-overlay show">
+      <div class="spinner"></div>
+      <div class="loading-text">Đang kết nối dữ liệu...</div>
+    </div>
+
+    <!-- Hộp thông báo Toast nhanh góc màn hình -->
+    <div id="toast" class="toast"></div>
+
+    <!-- 🌟 THANH TIÊU ĐỀ HỆ THỐNG VỚI NÚT PHÓNG TO ⛶ -->
+    <div class="app-header">
+      <div class="app-title">🚚 ĐIỀU ĐỘNG THIẾT BỊ TIME</div>
+      <button id="toggleFullscreenBtn" class="fullscreen-btn" onclick="toggleFullscreen()">
+        <span>⛶</span> Phóng to
+      </button>
+    </div>
+
+    <!-- Thanh Điều Hướng Tab (Navigation - Sẽ tự ẩn khi ở chế độ Fullscreen) -->
+    <div class="tabs">
+      <div class="tab-btn active" onclick="switchTab('formTab', this)">📋 BÀN GIAO</div>
+      <div class="tab-btn" onclick="switchTab('historyTab', this)">⏳ LỊCH SỬ</div>
+    </div>
+
+    <!-- Thân ứng dụng chính với cấu trúc Grid thông minh -->
+    <div class="content-wrapper">
+      <div class="app-grid">
+        
+        <!-- ============================================
+             CỘT 1 / TAB 1: FORM NHẬP PHIẾU ĐIỀU CHUYỂN
+             ============================================ -->
+        <div id="formTab" class="tab-content active">
+          
+          <!-- 🌟 HÀNG KHÔNG KHÓA: AI OCR DROPZONE TẢI LỆNH ĐIỀU ĐỘNG -->
+          <div class="ocr-container" id="ocrDropzone" onclick="triggerFileInput()">
+            <span class="ocr-icon">🤖</span>
+            <div class="ocr-title">TỰ ĐỘNG BẰNG AI PDF / ẢNH LỆNH</div>
+            <div class="ocr-desc">Kéo thả hoặc Click chọn Ảnh/PDF lệnh để AI tự nhập liệu...</div>
+            <input type="file" id="ocrFileInput" class="ocr-file-input" accept="image/*,application/pdf" onchange="handleFileSelected(event)">
+          </div>
+
+          <form id="transferForm" onsubmit="handleFormSubmit(event)">
+            
+            <!-- Mã thiết bị -->
+            <div class="form-group">
+              <label for="maThietBi">Mã Thiết Bị <span class="required">*</span></label>
+              <div class="select-wrapper">
+                <select id="maThietBi" onchange="onDeviceSelect(this.value)" required>
+                  <option value="">-- Chọn thiết bị --</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Thông tin xem nhanh từ Master -->
+            <div id="quickInfo" class="quick-info" style="display: none;">
+              <div class="info-row"><strong>Tên TB:</strong> <span id="infoTen"></span></div>
+              <div class="info-row"><strong>Loại:</strong> <span id="infoLoai"></span></div>
+              <div class="info-row"><strong>Vị trí cũ:</strong> <span id="infoViTriCu" class="badge badge-old-loc"></span></div>
+            </div>
+
+            <!-- Ngày bàn giao -->
+            <div class="form-group">
+              <label for="ngayBanGiao">Ngày Bàn Giao <span class="required">*</span></label>
+              <input type="date" id="ngayBanGiao" required>
+            </div>
+
+            <!-- Mã lệnh điều chuyển (Số Lệnh Điều Động) -->
+            <div class="form-group">
+              <label for="maLenh">Mã Lệnh Điều Chuyển (Số Lệnh)</label>
+              <input type="text" id="maLenh" placeholder="Ví dụ: 15/LĐ-CG hoặc để trống...">
+            </div>
+
+            <!-- Đơn vị bàn giao -->
+            <div class="form-group">
+              <label for="donViGiao">Đơn Vị Bàn Giao <span class="required">*</span></label>
+              <div class="select-wrapper">
+                <select id="donViGiao" required>
+                  <option value="">-- Chọn đơn vị giao --</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Đơn vị tiếp nhận -->
+            <div class="form-group">
+              <label for="donViNhan">Đơn Vị Tiếp Nhận <span class="required">*</span></label>
+              <div class="select-wrapper">
+                <select id="donViNhan" required>
+                  <option value="">-- Chọn đơn vị nhận --</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Địa điểm đi -->
+            <div class="form-group">
+              <label for="diaDiemDi">Địa Điểm Đi (Công trường đi) <span class="required">*</span></label>
+              <input type="text" id="diaDiemDi" placeholder="Tự động điền theo vị trí hiện tại" readonly>
+              <span class="input-note">⚠️ Khóa cố định theo vị trí thực tế của thiết bị</span>
+            </div>
+
+            <!-- Địa điểm đến -->
+            <div class="form-group">
+              <label for="diaDiemDen">Địa Điểm Đến (Công trường đến) <span class="required">*</span></label>
+              <div class="select-wrapper">
+                <select id="diaDiemDen" required>
+                  <option value="">-- Chọn địa điểm đến --</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Dầu bàn giao (Lít) -->
+            <div class="form-group">
+              <label for="dauBanGiao">Nhiên Liệu / Dầu Bàn Giao (Lít) <span class="required">*</span></label>
+              <input type="number" id="dauBanGiao" min="0" placeholder="Ví dụ: 150" required>
+            </div>
+
+            <!-- Tình trạng thiết bị -->
+            <div class="form-group">
+              <label for="tinhTrang">Tình Trạng Thiết Bị <span class="required">*</span></label>
+              <div class="select-wrapper">
+                <select id="tinhTrang" required>
+                  <option value="Đang hoạt động">🟢 Đang hoạt động tốt</option>
+                  <option value="Cần sửa chữa">🟡 Cần sửa chữa nhẹ</option>
+                  <option value="Hỏng hóc nặng">🔴 Hỏng hóc / Không hoạt động</option>
+                  <option value="Bảo dưỡng định kỳ">🔵 Đang bảo dưỡng định kỳ</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Người giao / vận hành -->
+            <div class="form-group">
+              <label for="nguoiBanGiao">Người Bàn Giao / Người Lập</label>
+              <input type="text" id="nguoiBanGiao" placeholder="Tên cán bộ phụ trách">
+            </div>
+
+            <!-- Ghi chú điều động -->
+            <div class="form-group">
+              <label for="ghiChu">Ghi Chú</label>
+              <textarea id="ghiChu" rows="3" placeholder="Nhập lý do điều động hoặc ghi chú kèm theo..."></textarea>
+            </div>
+
+            <!-- Nút Lưu Đơn -->
+            <button type="submit" id="btnSubmit" class="btn btn-primary">
+              💾 LƯU BÀN GIAO (ĐỒNG BỘ)
+            </button>
+          </form>
+        </div>
+
+        <!-- ============================================
+             CỘT 2 / TAB 2: LỊCH SỬ & DÒNG THỜI GIAN (TIMELINE) + BÁO CÁO KẾT XUẤT
+             ============================================ -->
+        <div id="historyTab" class="tab-content">
+          
+          <!-- 📊 KHU VỰC KẾT XUẤT BÁO CÁO CAO CẤP -->
+          <div class="export-panel">
+            <div class="export-title">⚙️ TRÍCH XUẤT & BÁO CÁO</div>
+            <div class="action-grid">
+              <button class="btn btn-secondary" onclick="exportData('Excel')">📊 Xuất Excel</button>
+              <button class="btn btn-secondary" onclick="exportData('PDF')">📄 Xuất Báo Cáo</button>
+            </div>
+            <span class="input-note" style="margin-top: 8px; text-align: center;">⚡ Xuất dữ liệu Nhật ký, Danh mục thiết bị dạng báo cáo chuyên nghiệp.</span>
+          </div>
+
+          <div style="margin-top: 20px;"></div>
+
+          <!-- Bộ lọc chọn thiết bị xem lịch sử -->
+          <div class="history-filter">
+            <label for="historyMaThietBi">Tra cứu thiết bị:</label>
+            <div class="select-wrapper" style="margin-bottom: 12px;">
+              <select id="historyMaThietBi" onchange="onHistoryFilterChange()">
+                <option value="">-- Chọn thiết bị để tra cứu --</option>
+              </select>
+            </div>
+            
+            <!-- 🌟 BỘ CHỌN KHOẢNG THỜI GIAN LỊCH SỬ THỜI GIAN THỰC -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
+              <div>
+                <label for="historyStartDate" style="font-size: 10px; margin-bottom: 2px;">Từ ngày:</label>
+                <input type="date" id="historyStartDate" onchange="onHistoryFilterChange()" style="padding: 6px 8px; font-size: 11px;">
+              </div>
+              <div>
+                <label for="historyEndDate" style="font-size: 10px; margin-bottom: 2px;">Đến ngày:</label>
+                <input type="date" id="historyEndDate" onchange="onHistoryFilterChange()" style="padding: 6px 8px; font-size: 11px;">
+              </div>
+            </div>
+          </div>
+
+          <!-- Tiêu đề kết xuất và Tổng quan -->
+          <div id="timelineSummary" class="timeline-summary" style="display: none;">
+            <h3>DÒNG THỜI GIAN ĐIỀU CHUYỂN</h3>
+            <p>Thiết bị: <strong id="timelineDeviceName">Máy xúc Hitachi</strong></p>
+            <div class="cost-summary">Tổng số lần di chuyển: <span id="totalTransfers" class="highlight">0</span></div>
+          </div>
+
+          <!-- Khung Timeline -->
+          <div class="timeline-container" id="timelineContainer">
+            <div class="no-data-placeholder">
+              🔍 Vui lòng chọn một thiết bị ở ô trên để truy xuất toàn bộ dòng lịch sử điều động...
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Nhúng mã Javascript điều khiển Client -->
+    <?!= include('client.js.html'); ?>
+  </body>
+</html>

@@ -1,0 +1,75 @@
+# ==============================================================================
+# PHU XUAN ANTIGRAVITY WORKSPACE — .gitignore BAO MAT & TACH LUONG DONG BO
+# Quy tac:
+#   - GitHub Private: CHI luu Ma nguon (Code), AGENTS.md, Workflows, Plugin/Skills
+#   - Google Drive (5TB): Dong bo Bao cao, Chung tu, Excel, PDF, Word, Media nang
+# ==============================================================================
+
+# 1. THU MUC DU LIEU KE TOAN / CHUNG TU NANG (Dong bo qua Google Drive, KHONG dua len Git)
+BÁO CÁO/
+00_INBOX_CHUNG_TU/
+BC vat tu/
+hồ sơ đại long/
+
+# 2. BAO MAT TUYET DOI — KHONG BAO GIO COMMIT TOKEN, COOKIE, ENV, PHIEN DANG NHAP
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*token*.json
+*secret*.json
+*credential*.json
+*cookie*
+*storage_state*
+.tiktok_session/
+tiktok_profile/
+suno_profile/
+my_telegram_bot/bot.py
+**/firebase-config.js
+**/data/agent_sessions/
+**/data/sessions/
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+
+# 3. FILE NANG: VIDEO, AM THANH, ANH, NEN, OFFICE & FILE KHOA TAM
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.mp3
+*.wav
+*.m4a
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.zip
+*.rar
+*.7z
+*.pdf
+*.xlsx
+*.xlsm
+*.xls
+*.docx
+*.doc
+*.pptx
+~$*
+*.tmp
+*.log
+
+# 4. MOI TRUONG BUILD / PYTHON / NODE / SCRATCH
+MEDIA/extracted/
+MEDIA/scratch/
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini

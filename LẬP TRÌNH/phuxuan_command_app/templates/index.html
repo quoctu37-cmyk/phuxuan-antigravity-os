@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phú Xuân AI Command Center V2.0 Pro</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">PX</div>
+      <div>
+        <div class="brand-title-row">
+          <h1>PHÚ XUÂN AI COMMAND CENTER</h1>
+          <span class="ver-badge">V2.0 PRO</span>
+        </div>
+        <p class="subtitle">Trạm Nạp Dữ liệu (Kéo-Thả / Ctrl+V Ảnh) & Điều phối Đội ngũ AI Agent Liên hoàn</p>
+      </div>
+    </div>
+
+    <div class="status-pills">
+      <span id="pill-plugin" class="pill pill-muted">Plugin: ...</span>
+      <span id="pill-ai" class="pill pill-muted">AI: ...</span>
+      <span id="pill-inbox" class="pill pill-info">Inbox: 0</span>
+      <span id="pill-session" class="pill pill-muted" title="Số lượt hội thoại đang ghi nhớ ngữ cảnh">Trí nhớ: 0 lượt</span>
+      <button id="btn-open-radar" class="btn btn-secondary btn-sm">📡 Radar 11 Kho</button>
+      <button id="btn-open-guide" class="btn btn-ghost btn-sm" title="Mở Sổ tay Hướng dẫn Sử dụng">📖 Hướng dẫn</button>
+      <button id="btn-theme" class="btn btn-ghost btn-sm" title="Đổi giao diện Sáng / Tối">☀️ Sáng</button>
+      <button id="btn-open-ws" class="btn btn-ghost btn-sm" title="Mở thư mục gốc trong Windows Explorer">📂 Workspace</button>
+      <button id="btn-open-settings" class="btn btn-ghost btn-sm">⚙️ Cài đặt</button>
+    </div>
+  </header>
+
+  <main class="grid-layout">
+    <!-- CỘT 1: NẠP DỮ LIỆU & TRÌNH DUYỆT FILE -->
+    <section class="card panel-intake">
+      <div class="card-header">
+        <h2>1. Nạp Dữ liệu & Trình duyệt Kho</h2>
+        <button id="btn-open-dest" class="btn btn-xs btn-ghost" title="Mở thư mục hiện tại trong Windows Explorer">📂 Mở Explorer</button>
+      </div>
+
+      <div class="form-group">
+        <label for="dest-select">Chọn nhanh Khu vực / Thư mục</label>
+        <select id="dest-select"></select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group flex-1">
+          <label for="project-tag">Nhãn dự án / Kỳ (tùy chọn)</label>
+          <input id="project-tag" type="text" placeholder="VD: TS2_T11, NamCam..." />
+        </div>
+        <label class="checkbox-wrap" title="Tự gắn YYYYMMDD_HHMMSS để không bao giờ ghi đè file gốc">
+          <input id="chk-timestamp" type="checkbox" checked />
+          <span>Chống ghi đè</span>
+        </label>
+      </div>
+
+      <div id="dropzone" class="dropzone">
+        <input id="file-input" type="file" multiple hidden />
+        <div class="dropzone-icon">⬆️</div>
+        <div class="dropzone-title">Kéo-thả file hoặc bấm <kbd>Ctrl+V</kbd> dán ảnh</div>
+        <div class="dropzone-hint">Hỗ trợ dán thẳng ảnh phiếu từ Zalo / Snipping Tool · Excel, PDF, Word</div>
+      </div>
+
+      <div id="upload-feedback" class="feedback hidden"></div>
+
+      <div class="browser-toolbar">
+        <button id="btn-dir-up" class="btn btn-xs btn-ghost" title="Lên thư mục cha" disabled>⬆️ Lên</button>
+        <input id="file-search" type="text" class="search-input" placeholder="🔎 Lọc tên file / thư mục..." />
+        <button id="btn-refresh-files" class="btn btn-xs btn-ghost" title="Làm mới">🔄</button>
+      </div>
+
+      <div id="current-path-bar" class="path-bar" title=""></div>
+
+      <div id="file-list" class="file-list">
+        <div class="empty-state">Đang tải danh sách...</div>
+      </div>
+    </section>
+
+    <!-- CỘT 2: ĐIỀU PHỐI HỘI THOẠI AI & PIPELINE LIÊN HOÀN -->
+    <section class="card panel-console">
+      <div class="card-header">
+        <div class="header-left-group">
+          <h2>2. Điều phối Đội ngũ AI Agent</h2>
+          <span id="active-model-badge" class="badge">Local Ready</span>
+        </div>
+        <button id="btn-reset-session" class="btn btn-xs btn-ghost" title="Xóa ngữ cảnh cũ để bắt đầu chủ đề hoàn toàn mới">🔄 Phiên mới</button>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group flex-1">
+          <label for="role-select">Vai Agent chủ trì</label>
+          <select id="role-select"></select>
+        </div>
+        <div class="form-group" style="width: 215px;">
+          <label for="mode-select">Mức quyền thực thi</label>
+          <select id="mode-select">
+            <option value="readonly">🔒 Chỉ đọc (Readonly)</option>
+            <option value="workspace" selected>📝 Làm việc File (Workspace)</option>
+            <option value="full">⚡ Toàn quyền Script (Full)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pipeline-toggle-bar">
+        <label class="switch-label">
+          <input id="chk-pipeline-qa" type="checkbox" />
+          <span><strong>⚡ Chế độ Liên hoàn 2 bước:</strong> Chuyên viên xử lý xong → tự động chuyển <em>B. Kiểm toán & CFO</em> phản biện độc lập trước khi chốt</span>
+        </label>
+      </div>
+
+      <div class="macros-section">
+        <div class="small-label">Lệnh mẫu 1 chạm (Quick Macros)</div>
+        <div class="macro-grid">
+          <button class="macro-btn" data-role="commander" data-prompt="Kiểm kê toàn bộ file mới nhất trong 00_INBOX_CHUNG_TU, phân loại theo dự án và đề xuất kế hoạch xử lý chi tiết.">📋 Kiểm kê Inbox</button>
+          <button class="macro-btn" data-role="reconciliation" data-prompt="Đối chiếu 3 chiều (Biên bản bàn giao <-> Báo giá <-> Hóa đơn GTGT 8%/10%) cho các file đính kèm, tách rõ Thực tế vs Thuế và lập bộ hồ sơ trình ký (0008B/0009B/ĐNTT 04a-KT).">🧾 Đối chiếu Công nợ</button>
+          <button class="macro-btn" data-role="cfo_cost" data-prompt="Tổng hợp dữ liệu đo dầu tồn kho định kỳ ngày 25 từ các file đính kèm, so sánh tồn sổ sách vs thực tế và cảnh báo các đầu máy vượt định mức.">⛽ Đo dầu ngày 25</button>
+          <button class="macro-btn" data-role="cfo_cost" data-prompt="Rà soát chi phí, kiểm tra ngưỡng phân cấp phê duyệt (50%-75%-100%), ngưỡng đại tu (>= 4.000 giờ hoặc >= 150 triệu) và đề xuất hạch toán chuẩn TT 99/2025/TT-BTC.">💼 Kiểm soát CFO</button>
+          <button class="macro-btn" data-role="stock" data-prompt="Phân tích danh mục / mã cổ phiếu trọng tâm theo bộ tiêu chí CANSLIM/VSA và lập kế hoạch giao dịch VN30F1M kèm vùng giá mua, cắt lỗ, quản trị rủi ro.">📈 Chứng khoán</button>
+          <button class="macro-btn" data-role="media" data-prompt="Nghiên cứu chủ đề từ dữ liệu đính kèm và viết 3 phương án kịch bản TikTok 60 giây kèm Hook 3 giây đầu, gợi ý cảnh quay và bộ hashtag.">🎬 Media TikTok</button>
+        </div>
+      </div>
+
+      <div class="attached-wrap">
+        <div class="attached-header">
+          <div class="small-label">File đính kèm vào lệnh (<span id="attached-count">0</span>)</div>
+          <button id="btn-batch-qa" class="btn btn-xs btn-qa hidden" title="Chạy kiểm toán Excel COM thật cho tất cả file Excel đang đính kèm">✅ QA Hàng loạt Excel</button>
+        </div>
+        <div id="attached-chips" class="chips">
+          <span class="chip-placeholder">Tick chọn file ở Cột 1, kéo-thả file hoặc bấm Ctrl+V dán ảnh để tự động đính kèm</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="prompt-input">Câu lệnh gửi cho AI Agent (Hỗ trợ hỏi nối tiếp giữ ngữ cảnh • <kbd>Ctrl+Enter</kbd> để gửi)</label>
+        <textarea id="prompt-input" rows="4" placeholder="Nhập yêu cầu chi tiết của anh tại đây..."></textarea>
+      </div>
+
+      <div class="action-bar">
+        <button id="btn-run-agent" class="btn btn-primary">🚀 Chạy AI Agent Trực tiếp</button>
+        <button id="btn-copy-agy" class="btn btn-secondary" title="Ghép sẵn @[đường_dẫn_file] + vai trò để dán thẳng vào Antigravity 2.0">📋 Copy sang Antigravity 2.0</button>
+        <button id="btn-clear-prompt" class="btn btn-ghost">🧹 Xóa trắng</button>
+      </div>
+
+      <div class="output-panel">
+        <div class="output-header">
+          <span id="output-title">Kết quả thực thi & Biên bản Nghiệm thu</span>
+          <div class="output-actions">
+            <span id="output-meta" class="meta-text"></span>
+            <button id="btn-export-md" class="btn btn-xs btn-ghost" title="Xuất ra file .md lưu trong 00_AGENT_SYSTEM/reports_exported">💾 Lưu .md</button>
+            <button id="btn-send-tg" class="btn btn-xs btn-secondary" title="Gửi thẳng kết quả này sang Telegram điện thoại">✈️ Telegram</button>
+            <button id="btn-copy-output" class="btn btn-xs btn-ghost">📋 Copy</button>
+          </div>
+        </div>
+        <div id="output-box" class="output-box markdown-body">Sẵn sàng nhận dữ liệu và câu lệnh từ anh...</div>
+      </div>
+    </section>
+
+    <!-- CỘT 3: NHẬT KÝ & LỊCH SỬ -->
+    <section class="card panel-history">
+      <div class="card-header">
+        <h2>3. Nhật ký Hệ thống</h2>
+        <button id="btn-refresh-history" class="btn btn-xs btn-ghost">🔄</button>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="commands">Lệnh đã chạy</button>
+        <button class="tab-btn" data-tab="uploads">File đã nạp</button>
+      </div>
+
+      <div id="history-commands" class="history-list">
+        <div class="empty-state">Chưa có lệnh nào được thực thi.</div>
+      </div>
+
+      <div id="history-uploads" class="history-list hidden">
+        <div class="empty-state">Chưa có file nào được nạp.</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL HƯỚNG DẪN SỬ DỤNG -->
+  <div id="guide-modal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3>📖 Sổ tay Hướng dẫn Sử dụng — Phú Xuân AI Command Center V2.0 Pro</h3>
+        <button id="btn-close-guide" class="btn btn-xs btn-ghost">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="guide-content" class="markdown-body">Đang tải hướng dẫn...</div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-open-guide-file" class="btn btn-ghost">📄 Mở file HUONG_DAN_SU_DUNG.md</button>
+        <button id="btn-done-guide" class="btn btn-primary">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL RADAR 11 THƯ MỤC KHO -->
+  <div id="radar-modal" class="modal hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3>📡 Radar Tổng quan 11 Thư mục BÁO CÁO / TỔNG HỢP KHO</h3>
+        <button id="btn-close-radar" class="btn btn-xs btn-ghost">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="radar-grid" class="radar-grid">
+          <div class="empty-state">Đang quét 11 thư mục kho...</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-refresh-radar" class="btn btn-ghost">🔄 Quét lại</button>
+        <button id="btn-done-radar" class="btn btn-primary">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CÀI ĐẶT AI & TELEGRAM -->
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>⚙️ Cài đặt AI Engine & Telegram (Lưu cục bộ vào .env)</h3>
+        <button id="btn-close-settings" class="btn btn-xs btn-ghost">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="hint-box">Mọi khóa bí mật chỉ lưu cục bộ trên máy tính tại <code>phuxuan_command_app\.env</code> và không bao giờ hiển thị lại lên màn hình.</p>
+
+        <div class="section-divider">1. Động cơ AI Agent</div>
+        <div class="form-group">
+          <label for="cfg-backend">Động cơ AI</label>
+          <select id="cfg-backend">
+            <option value="gemini">Google Gemini API (Khuyên dùng)</option>
+            <option value="ollama">Ollama nội bộ (Miễn phí 100% offline)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="cfg-gemini-key">Gemini API Key <span id="cfg-key-status" class="badge"></span></label>
+          <input id="cfg-gemini-key" type="password" placeholder="Nhập key mới (để trống để giữ key hiện tại)" />
+        </div>
+        <div class="form-group">
+          <label for="cfg-gemini-model">Model Gemini</label>
+          <input id="cfg-gemini-model" type="text" placeholder="gemini-2.5-flash" />
+        </div>
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="cfg-ollama-url">Ollama Base URL</label>
+            <input id="cfg-ollama-url" type="text" placeholder="http://localhost:11434/v1" />
+          </div>
+          <div class="form-group flex-1">
+            <label for="cfg-ollama-model">Ollama Model</label>
+            <input id="cfg-ollama-model" type="text" placeholder="qwen2.5:7b" />
+          </div>
+        </div>
+
+        <div class="section-divider">2. Gửi báo cáo về điện thoại qua Telegram Bot</div>
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="cfg-tg-token">Telegram Bot Token <span id="cfg-tg-status" class="badge"></span></label>
+            <input id="cfg-tg-token" type="password" placeholder="Để trống nếu giữ token cũ" />
+          </div>
+          <div class="form-group" style="width: 170px;">
+            <label for="cfg-tg-chat">Telegram Chat ID</label>
+            <input id="cfg-tg-chat" type="text" placeholder="VD: 123456789" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-cancel-settings" class="btn btn-ghost">Đóng</button>
+        <button id="btn-save-settings" class="btn btn-primary">💾 Lưu cấu hình</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

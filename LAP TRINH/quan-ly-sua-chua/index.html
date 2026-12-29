@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng nhập — Quản Lý Sửa Chữa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* Thêm style riêng cho trang login */
+    .login-footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .login-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 4px 0;
+    }
+    .login-divider::before,
+    .login-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .demo-accounts {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      margin-top: 4px;
+    }
+    .demo-accounts p {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+    .demo-item {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+    }
+    .demo-item code {
+      background: rgba(59,130,246,0.1);
+      color: var(--accent-primary);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Trang Login -->
+  <div class="login-page">
+    <!-- Background orbs -->
+    <div class="login-bg-orbs">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
+
+    <!-- Login container -->
+    <div class="login-container">
+      <div class="login-card">
+        <!-- Logo -->
+        <div class="login-logo">
+          <div class="login-logo-icon">🔧</div>
+          <h1>Quản Lý Sửa Chữa</h1>
+          <p>Hệ thống quản lý phiếu sửa chữa thiết bị</p>
+        </div>
+
+        <!-- Thông báo lỗi -->
+        <div class="login-error" id="loginError">
+          <span>❌</span>
+          <span id="loginErrorMsg">Đã xảy ra lỗi</span>
+        </div>
+
+        <!-- Form đăng nhập -->
+        <form class="login-form" id="loginForm" novalidate>
+          <!-- Email -->
+          <div class="form-group">
+            <label for="loginEmail">Địa chỉ Email</label>
+            <div class="input-wrapper">
+              <span class="input-icon">📧</span>
+              <input
+                type="email"
+                id="loginEmail"
+                placeholder="admin@example.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+          </div>
+
+          <!-- Mật khẩu -->
+          <div class="form-group">
+            <label for="loginPassword">Mật khẩu</label>
+            <div class="input-wrapper">
+              <span class="input-icon">🔑</span>
+              <input
+                type="password"
+                id="loginPassword"
+                placeholder="••••••••"
+                autocomplete="current-password"
+                required
+              />
+              <button type="button" class="toggle-password" id="togglePassword" title="Hiện/ẩn mật khẩu">
+                👁️
+              </button>
+            </div>
+          </div>
+
+          <!-- Remember me & Quên mật khẩu -->
+          <div class="form-options">
+            <label class="checkbox-label">
+              <input type="checkbox" id="rememberMe" />
+              Ghi nhớ đăng nhập
+            </label>
+            <a href="#" class="link-text" id="forgotPassword">Quên mật khẩu?</a>
+          </div>
+
+          <!-- Nút đăng nhập -->
+          <button type="submit" class="btn-login" id="btnLogin">
+            Đăng nhập
+          </button>
+        </form>
+
+        <!-- Demo info (xóa khi deploy thực tế) -->
+        <div style="margin-top: 20px;">
+          <div class="login-divider">
+            <span style="font-size:11px;color:var(--text-muted);">Hướng dẫn demo</span>
+          </div>
+          <div class="demo-accounts">
+            <p>⚙️ Sau khi điền Firebase config:</p>
+            <div class="demo-item">
+              <span>Admin</span>
+              <code>admin@demo.com / 123456</code>
+            </div>
+            <div class="demo-item">
+              <span>Kỹ thuật</span>
+              <code>kt@demo.com / 123456</code>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="login-footer">
+        <p>© 2024 Hệ thống Quản lý Sửa chữa Thiết bị</p>
+        <p style="margin-top:4px;">Phiên bản 1.0.0</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Script đăng nhập -->
+  <script type="module">
+    import { loginWithEmail, onAuthChange } from './js/auth.js';
+
+    // Kiểm tra đã đăng nhập chưa
+    onAuthChange((user) => {
+      if (user) {
+        // Đã đăng nhập -> chuyển sang app
+        window.location.href = 'app.html';
+      }
+    });
+
+    const loginForm = document.getElementById('loginForm');
+    const btnLogin = document.getElementById('btnLogin');
+    const loginError = document.getElementById('loginError');
+    const loginErrorMsg = document.getElementById('loginErrorMsg');
+    const togglePasswordBtn = document.getElementById('togglePassword');
+    const passwordInput = document.getElementById('loginPassword');
+    const rememberMeCheckbox = document.getElementById('rememberMe');
+
+    // Toggle hiện/ẩn mật khẩu
+    togglePasswordBtn.addEventListener('click', () => {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      togglePasswordBtn.textContent = isPassword ? '🙈' : '👁️';
+    });
+
+    // Khôi phục email đã nhớ
+    const savedEmail = localStorage.getItem('rememberedEmail');
+    if (savedEmail) {
+      document.getElementById('loginEmail').value = savedEmail;
+      rememberMeCheckbox.checked = true;
+    }
+
+    // Xử lý quên mật khẩu
+    document.getElementById('forgotPassword').addEventListener('click', (e) => {
+      e.preventDefault();
+      alert('Vui lòng liên hệ quản trị viên để đặt lại mật khẩu.');
+    });
+
+    // Xử lý đăng nhập
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = passwordInput.value;
+
+      // Validate cơ bản
+      if (!email || !password) {
+        showLoginError('Vui lòng nhập đầy đủ email và mật khẩu.');
+        return;
+      }
+
+      // Hiện loading
+      btnLogin.disabled = true;
+      btnLogin.innerHTML = '<span class="spinner"></span> Đang đăng nhập...';
+      hideLoginError();
+
+      // Lưu email nếu chọn ghi nhớ
+      if (rememberMeCheckbox.checked) {
+        localStorage.setItem('rememberedEmail', email);
+      } else {
+        localStorage.removeItem('rememberedEmail');
+      }
+
+      // Gọi hàm đăng nhập
+      const result = await loginWithEmail(email, password);
+
+      if (result.success) {
+        btnLogin.innerHTML = '✅ Đăng nhập thành công...';
+        // onAuthChange sẽ tự chuyển trang
+      } else {
+        showLoginError(result.error);
+        btnLogin.disabled = false;
+        btnLogin.textContent = 'Đăng nhập';
+      }
+    });
+
+    function showLoginError(msg) {
+      loginErrorMsg.textContent = msg;
+      loginError.classList.add('show');
+    }
+
+    function hideLoginError() {
+      loginError.classList.remove('show');
+    }
+
+    // Helper toast (minimal)
+    function showToast(type, title, msg) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.innerHTML = `
+        <span class="toast-icon">${type === 'error' ? '❌' : '✅'}</span>
+        <div class="toast-content">
+          <div class="toast-title">${title}</div>
+          <div class="toast-message">${msg}</div>
+        </div>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => { toast.classList.add('removing'); setTimeout(() => toast.remove(), 300); }, 4000);
+    }
+  </script>
+</body>
+</html>

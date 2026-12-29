@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý Sửa Chữa Thiết Bị</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- SheetJS (xuất Excel) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+  <!-- jsPDF + AutoTable (xuất PDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+
+<!-- ============================================
+     LOADING OVERLAY
+     ============================================ -->
+<div class="loading-overlay show" id="loadingOverlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text" id="loadingText">Đang khởi tạo...</div>
+</div>
+
+<!-- ============================================
+     TOAST CONTAINER
+     ============================================ -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ============================================
+     APP LAYOUT
+     ============================================ -->
+<div class="app-layout">
+
+  <!-- ==================
+       SIDEBAR
+       ================== -->
+  <aside class="sidebar" id="sidebar">
+    <!-- Header logo -->
+    <div class="sidebar-header">
+      <div class="sidebar-logo-icon">🔧</div>
+      <div class="sidebar-logo-text">
+        <h2>SC Manager</h2>
+        <p>Quản lý sửa chữa</p>
+      </div>
+      <button class="sidebar-toggle" id="sidebarToggle" title="Thu gọn sidebar">
+        ◀
+      </button>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Chính</div>
+
+      <div class="nav-item active" data-page="dashboard" data-tooltip="Dashboard">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label">Dashboard</span>
+      </div>
+
+      <div class="nav-item" data-page="phieu" data-tooltip="Phiếu sửa chữa">
+        <span class="nav-icon">🔧</span>
+        <span class="nav-label">Phiếu sửa chữa</span>
+        <span class="nav-badge" id="phieuBadge" style="display:none;">0</span>
+      </div>
+
+      <div class="nav-section-label" style="margin-top:8px;">Danh mục</div>
+
+      <div class="nav-item" data-page="thiet-bi" data-tooltip="Thiết bị">
+        <span class="nav-icon">🖥️</span>
+        <span class="nav-label">Thiết bị</span>
+      </div>
+
+      <div class="nav-item" data-page="tho" data-tooltip="Thợ / Nhân viên">
+        <span class="nav-icon">👷</span>
+        <span class="nav-label">Thợ / Nhân viên</span>
+      </div>
+
+      <div class="nav-section-label" style="margin-top:8px;">Khác</div>
+
+      <div class="nav-item" data-page="bao-cao" data-tooltip="Báo cáo">
+        <span class="nav-icon">📈</span>
+        <span class="nav-label">Báo cáo</span>
+      </div>
+
+      <div class="nav-item" data-page="cai-dat" data-tooltip="Cài đặt">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-label">Cài đặt</span>
+      </div>
+    </nav>
+
+    <!-- Footer user profile -->
+    <div class="sidebar-footer">
+      <div class="user-profile">
+        <div class="user-avatar" id="userAvatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="userName">Đang tải...</div>
+          <div class="user-role" id="userRole">—</div>
+        </div>
+        <button class="btn-logout" id="btnLogout" title="Đăng xuất">🚪</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Overlay cho mobile -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- ==================
+       MAIN CONTENT
+       ================== -->
+  <main class="main-content" id="mainContent">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <!-- Mobile menu button -->
+      <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+
+      <!-- Title -->
+      <div class="topbar-title">
+        <h1 id="pageTitle">Dashboard</h1>
+        <p id="pageSubtitle">Tổng quan hệ thống</p>
+      </div>
+
+      <!-- Actions -->
+      <div class="topbar-actions">
+        <!-- Tìm kiếm -->
+        <div class="topbar-search">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            id="globalSearch"
+            placeholder="Tìm kiếm phiếu, khách hàng..."
+          />
+        </div>
+
+        <!-- Nút thêm nhanh -->
+        <button class="topbar-btn" id="btnQuickAdd" title="Tạo phiếu mới">
+          ➕
+        </button>
+
+        <!-- Thông báo -->
+        <button class="topbar-btn" title="Thông báo">
+          🔔
+          <span class="badge" id="notifBadge" style="display:none;">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <div class="page-content">
+
+      <!-- ==========================================
+           TRANG DASHBOARD
+           ========================================== -->
+      <div class="page active" id="page-dashboard">
+        <!-- Cảnh báo quá hạn -->
+        <div id="canhBaoQuaHan"></div>
+
+        <!-- KPI Grid -->
+        <div class="kpi-grid" id="kpiGrid">
+          <!-- Render bởi dashboard.js -->
+          <div class="kpi-card"><div class="kpi-icon blue">📋</div><div class="kpi-info"><div class="kpi-value">—</div><div class="kpi-label">Đang tải...</div></div></div>
+          <div class="kpi-card"><div class="kpi-icon amber">⏳</div><div class="kpi-info"><div class="kpi-value">—</div><div class="kpi-label">Đang tải...</div></div></div>
+          <div class="kpi-card"><div class="kpi-icon green">✅</div><div class="kpi-info"><div class="kpi-value">—</div><div class="kpi-label">Đang tải...</div></div></div>
+          <div class="kpi-card"><div class="kpi-icon orange">📦</div><div class="kpi-info"><div class="kpi-value">—</div><div class="kpi-label">Đang tải...</div></div></div>
+          <div class="kpi-card"><div class="kpi-icon purple">💰</div><div class="kpi-info"><div class="kpi-value">—</div><div class="kpi-label">Đang tải...</div></div></div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="card-header">
+              <div>
+                <h3>Trạng thái phiếu</h3>
+                <p>Phân bổ theo trạng thái hiện tại</p>
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="chartTrangThai"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="card-header">
+              <div>
+                <h3>Doanh thu 6 tháng</h3>
+                <p>Tổng chi phí phiếu hoàn thành</p>
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="chartChiPhi"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bảng phiếu gần đây -->
+        <div class="table-card">
+          <div class="table-header">
+            <h3>10 Phiếu sửa chữa gần nhất</h3>
+            <button class="btn btn-secondary btn-sm" onclick="navigateToPage('phieu')">
+              Xem tất cả →
+            </button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã phiếu</th>
+                  <th>Khách hàng</th>
+                  <th>Thiết bị</th>
+                  <th>Trạng thái</th>
+                  <th>Thợ / Thời gian</th>
+                  <th>Chi phí</th>
+                </tr>
+              </thead>
+              <tbody id="bangPhieuGanDay">
+                <tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text-muted);">Đang tải...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==========================================
+           TRANG PHIẾU SỬA CHỮA
+           ========================================== -->
+      <div class="page" id="page-phieu">
+        <!-- Toolbar -->
+        <div class="table-card">
+          <div class="table-toolbar">
+            <div class="filter-group">
+              <!-- Tìm kiếm -->
+              <div style="position:relative;">
+                <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);">🔍</span>
+                <input
+                  type="text"
+                  id="searchPhieu"
+                  placeholder="Tìm theo mã, khách hàng, thiết bị..."
+                  class="filter-input"
+                  style="padding-left:32px;min-width:220px;"
+                />
+              </div>
+
+              <!-- Lọc trạng thái -->
+              <select class="filter-select" id="filterTrangThai">
+                <option value="">Tất cả trạng thái</option>
+                <option value="CHO_XU_LY">⏳ Chờ xử lý</option>
+                <option value="DANG_SUA">🔧 Đang sửa</option>
+                <option value="CHO_PHAN_HOI">📦 Chờ phản hồi</option>
+                <option value="HOAN_THANH">✅ Hoàn thành</option>
+                <option value="HUY">🚫 Đã hủy</option>
+              </select>
+
+              <!-- Lọc thợ -->
+              <select class="filter-select" id="filterTho">
+                <option value="">Tất cả thợ</option>
+              </select>
+
+              <!-- Lọc ngày -->
+              <input type="date" class="filter-input" id="filterTuNgay" title="Từ ngày" />
+              <input type="date" class="filter-input" id="filterDenNgay" title="Đến ngày" />
+
+              <button class="btn btn-secondary btn-sm" id="btnXoaFilter">🗑️ Xóa lọc</button>
+            </div>
+
+            <div class="btn-group">
+              <span style="font-size:12px;color:var(--text-muted);align-self:center;">
+                <span id="phieuCount">0</span> phiếu
+              </span>
+              <button class="btn btn-primary" id="btnThemPhieu">
+                ➕ Tạo phiếu mới
+              </button>
+            </div>
+          </div>
+
+          <!-- Bảng phiếu -->
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mã phiếu</th>
+                  <th>Khách hàng</th>
+                  <th>Thiết bị</th>
+                  <th>Trạng thái</th>
+                  <th>Thợ / Thời gian</th>
+                  <th>Ngày tạo</th>
+                  <th>Chi phí</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyPhieu">
+                <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">Đang tải dữ liệu...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div class="pagination" id="phieuPagination">
+            <div class="pagination-info">Hiển thị 0 mục</div>
+            <div class="pagination-controls"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==========================================
+           TRANG THIẾT BỊ
+           ========================================== -->
+      <div class="page" id="page-thiet-bi">
+        <div class="table-card">
+          <div class="table-toolbar">
+            <div class="filter-group">
+              <div style="position:relative;">
+                <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);">🔍</span>
+                <input type="text" id="searchThietBi" placeholder="Tìm theo tên, model, serial..." class="filter-input" style="padding-left:32px;min-width:220px;" />
+              </div>
+              <select class="filter-select" id="filterLoai">
+                <option value="">Tất cả loại</option>
+              </select>
+              <select class="filter-select" id="filterTrangThaiTB">
+                <option value="">Tất cả trạng thái</option>
+                <option value="HOAT_DONG">✅ Hoạt động</option>
+                <option value="DANG_SUA">🔧 Đang sửa</option>
+                <option value="HU_HONG">❌ Hư hỏng</option>
+                <option value="DA_THANH_LY">🗑️ Đã thanh lý</option>
+              </select>
+            </div>
+            <div class="btn-group">
+              <span style="font-size:12px;color:var(--text-muted);align-self:center;"><span id="thietBiCount">0</span> thiết bị</span>
+              <button class="btn btn-primary" id="btnThemThietBi">➕ Thêm thiết bị</button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tên thiết bị</th>
+                  <th>Model / Serial</th>
+                  <th>Vị trí lưu trữ</th>
+                  <th>Trạng thái</th>
+                  <th>Số lần sửa</th>
+                  <th>Lần sửa cuối</th>
+                  <th>Bảo dưỡng tiếp</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyThietBi">
+                <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted);">Đang tải...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==========================================
+           TRANG THỢ / NHÂN VIÊN
+           ========================================== -->
+      <div class="page" id="page-tho">
+        <div class="table-card">
+          <div class="table-toolbar">
+            <div class="filter-group">
+              <div style="position:relative;">
+                <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);">🔍</span>
+                <input type="text" id="searchTho" placeholder="Tìm theo tên, SĐT, chuyên môn..." class="filter-input" style="padding-left:32px;min-width:220px;" />
+              </div>
+              <select class="filter-select" id="filterTrangThaiTho">
+                <option value="">Tất cả trạng thái</option>
+                <option value="DANG_LAM">✅ Đang làm việc</option>
+                <option value="NGHI_PHEP">😴 Nghỉ phép</option>
+                <option value="DANG_LUAN">🔄 Đang luân chuyển</option>
+              </select>
+            </div>
+            <div class="btn-group">
+              <span style="font-size:12px;color:var(--text-muted);align-self:center;"><span id="thoCount">0</span> thợ</span>
+              <button class="btn btn-primary" id="btnThemTho">➕ Thêm thợ</button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Họ tên / Chuyên môn</th>
+                  <th>Liên hệ</th>
+                  <th>Trạng thái</th>
+                  <th>Đang xử lý</th>
+                  <th>Hoàn thành</th>
+                  <th>Doanh thu</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyTho">
+                <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-muted);">Đang tải...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==========================================
+           TRANG BÁO CÁO
+           ========================================== -->
+      <div class="page" id="page-bao-cao">
+        <!-- Bộ lọc kỳ báo cáo -->
+        <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px 20px;margin-bottom:20px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+          <select class="filter-select" id="baoCaoKyBaoCao">
+            <option value="today">Hôm nay</option>
+            <option value="week">Tuần này</option>
+            <option value="month" selected>Tháng này</option>
+            <option value="quarter">Quý này</option>
+            <option value="year">Năm này</option>
+            <option value="custom">Tùy chỉnh...</option>
+          </select>
+
+          <div id="customDateRange" style="display:none;gap:8px;align-items:center;">
+            <input type="date" class="filter-input" id="baoCaoTuNgay" />
+            <span style="color:var(--text-muted);">→</span>
+            <input type="date" class="filter-input" id="baoCaoDenNgay" />
+          </div>
+
+          <div style="margin-left:auto;display:flex;gap:10px;">
+            <button class="btn btn-success" id="btnXuatExcel">
+              📊 Xuất Excel
+            </button>
+            <button class="btn btn-secondary" id="btnXuatPDF">
+              📄 Xuất PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Báo cáo -->
+        <div class="kpi-grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:20px;">
+          <div class="kpi-card"><div class="kpi-icon blue">📋</div><div class="kpi-info"><div class="kpi-value" id="bcTongPhieu">—</div><div class="kpi-label">Tổng phiếu</div></div></div>
+          <div class="kpi-card"><div class="kpi-icon green">✅</div><div class="kpi-info"><div class="kpi-value" id="bcHoanThanh">—</div><div class="kpi-label">Hoàn thành</div></div></div>
+          <div class="kpi-card"><div class="kpi-icon amber">📊</div><div class="kpi-info"><div class="kpi-value" id="bcTiLeHoanThanh">—</div><div class="kpi-label">Tỉ lệ hoàn thành</div></div></div>
+          <div class="kpi-card"><div class="kpi-icon purple">💰</div><div class="kpi-info"><div class="kpi-value" id="bcDoanhThu">—</div><div class="kpi-label">Doanh thu</div></div></div>
+          <div class="kpi-card"><div class="kpi-icon orange">📏</div><div class="kpi-info"><div class="kpi-value" id="bcChiPhiTB">—</div><div class="kpi-label">Chi phí TB/phiếu</div></div></div>
+        </div>
+
+        <!-- Biểu đồ + Bảng trạng thái -->
+        <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:16px;margin-bottom:20px;">
+          <!-- Bảng theo trạng thái -->
+          <div class="table-card" style="margin-bottom:0;">
+            <div class="table-header"><h3>Phân tích theo trạng thái</h3></div>
+            <div class="table-wrapper">
+              <table>
+                <thead><tr><th>Trạng thái</th><th>Số phiếu</th><th>Tỉ lệ</th><th>Chi phí</th></tr></thead>
+                <tbody id="tbodyBaoCao"><tr><td colspan="4" style="text-align:center;padding:30px;color:var(--text-muted);">Đang tải...</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Biểu đồ doanh thu -->
+          <div class="chart-card">
+            <div class="card-header"><div><h3>Doanh thu theo ngày</h3><p>Từ phiếu hoàn thành</p></div></div>
+            <div class="chart-container" style="height:200px;">
+              <canvas id="chartDoanhThuBaoCao"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bảng theo thợ -->
+        <div class="table-card">
+          <div class="table-header"><h3>Thống kê theo thợ</h3></div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th>Thợ phụ trách</th><th>Tổng phiếu</th><th>Hoàn thành</th><th>Tỉ lệ</th><th>Doanh thu</th></tr></thead>
+              <tbody id="tbodyBaoCaoTho"><tr><td colspan="5" style="text-align:center;padding:30px;color:var(--text-muted);">Đang tải...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==========================================
+           TRANG CÀI ĐẶT
+           ========================================== -->
+      <div class="page" id="page-cai-dat">
+        <div class="settings-grid">
+          <!-- Settings nav -->
+          <div class="settings-nav">
+            <div class="settings-nav-item active" data-tab="users">
+              <span>👥</span> Người dùng
+            </div>
+            <div class="settings-nav-item" data-tab="profile">
+              <span>👤</span> Tài khoản của tôi
+            </div>
+            <div class="settings-nav-item" data-tab="system">
+              <span>⚙️</span> Hệ thống
+            </div>
+          </div>
+
+          <!-- Settings panels -->
+          <div class="settings-panel">
+            <!-- Tab: Người dùng -->
+            <div class="settings-tab-content" data-tab="users">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+                <h3 style="margin-bottom:0;padding-bottom:0;border-bottom:none;">Quản lý người dùng</h3>
+                <button class="btn btn-primary btn-sm" onclick="document.getElementById('modalThemUser').classList.add('show');document.body.style.overflow='hidden';">
+                  ➕ Thêm tài khoản
+                </button>
+              </div>
+
+              <div class="table-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Người dùng</th>
+                      <th>Quyền</th>
+                      <th>Trạng thái</th>
+                      <th>Cập nhật</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbodyUsers">
+                    <tr><td colspan="5" style="text-align:center;padding:30px;color:var(--text-muted);">Đang tải...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Tab: Tài khoản của tôi -->
+            <div class="settings-tab-content" data-tab="profile" style="display:none;">
+              <h3>Thông tin tài khoản</h3>
+
+              <div style="background:var(--bg-tertiary);border-radius:var(--radius-md);padding:20px;margin-bottom:24px;">
+                <div class="detail-grid" style="margin-bottom:0;">
+                  <div class="detail-field">
+                    <div class="detail-label">Họ tên</div>
+                    <div class="detail-value" id="profileName">—</div>
+                  </div>
+                  <div class="detail-field">
+                    <div class="detail-label">Email</div>
+                    <div class="detail-value" id="profileEmail">—</div>
+                  </div>
+                  <div class="detail-field">
+                    <div class="detail-label">Quyền hạn</div>
+                    <div class="detail-value" id="profileRole">—</div>
+                  </div>
+                </div>
+              </div>
+
+              <h3>Đổi mật khẩu</h3>
+              <form id="formDoiMatKhau" style="max-width:400px;">
+                <div class="form-field" style="margin-bottom:14px;">
+                  <label class="required">Mật khẩu hiện tại</label>
+                  <input type="password" id="currentPassword" class="form-control" placeholder="••••••••" required />
+                </div>
+                <div class="form-field" style="margin-bottom:14px;">
+                  <label class="required">Mật khẩu mới</label>
+                  <input type="password" id="newPassword" class="form-control" placeholder="Tối thiểu 6 ký tự" required minlength="6" />
+                </div>
+                <div class="form-field" style="margin-bottom:20px;">
+                  <label class="required">Xác nhận mật khẩu mới</label>
+                  <input type="password" id="confirmPassword" class="form-control" placeholder="Nhập lại mật khẩu mới" required />
+                </div>
+                <button type="submit" class="btn btn-primary" id="btnDoiMatKhau">🔑 Đổi mật khẩu</button>
+              </form>
+            </div>
+
+            <!-- Tab: Hệ thống -->
+            <div class="settings-tab-content" data-tab="system" style="display:none;">
+              <h3>Thông tin hệ thống</h3>
+              <div style="background:var(--bg-tertiary);border-radius:var(--radius-md);padding:20px;line-height:2;">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                  <div>
+                    <div class="detail-label">Tên ứng dụng</div>
+                    <div class="detail-value">Quản Lý Sửa Chữa Thiết Bị</div>
+                  </div>
+                  <div>
+                    <div class="detail-label">Phiên bản</div>
+                    <div class="detail-value">1.0.0</div>
+                  </div>
+                  <div>
+                    <div class="detail-label">Firebase SDK</div>
+                    <div class="detail-value">v10.7.1 Modular</div>
+                  </div>
+                  <div>
+                    <div class="detail-label">Chart.js</div>
+                    <div class="detail-value">v4.4.0</div>
+                  </div>
+                  <div>
+                    <div class="detail-label">Ngôn ngữ</div>
+                    <div class="detail-value">Tiếng Việt</div>
+                  </div>
+                  <div>
+                    <div class="detail-label">Môi trường</div>
+                    <div class="detail-value">Web Browser</div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-top:20px;padding:16px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);border-radius:var(--radius-md);">
+                <p style="font-size:13px;color:var(--accent-primary);margin-bottom:8px;font-weight:600;">📋 Firestore Security Rules</p>
+                <p style="font-size:12px;color:var(--text-secondary);">Xem file <code style="background:var(--bg-tertiary);padding:2px 6px;border-radius:4px;">js/firebase-config.js</code> để lấy Security Rules và dán vào Firebase Console.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </main>
+</div><!-- /app-layout -->
+
+<!-- ============================================
+     MODAL: TẠO/CHỈNH SỬA PHIẾU SỬA CHỮA
+     ============================================ -->
+<div class="modal-overlay" id="modalPhieu">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2 id="modalPhieuTitle">Tạo phiếu sửa chữa mới</h2>
+      <button class="modal-close" data-close-modal="modalPhieu">✕</button>
+    </div>
+    <form id="formPhieu" novalidate>
+      <div class="modal-body">
+        <div class="form-grid">
+          <!-- Mã phiếu (auto-gen) -->
+          <div class="form-field">
+            <label>Mã phiếu</label>
+            <input type="text" id="formMaPhieu" class="form-control" placeholder="Tự động tạo" readonly style="opacity:0.7;" />
+          </div>
+
+          <!-- Ngày tạo -->
+          <div class="form-field">
+            <label class="required">Ngày tiếp nhận</label>
+            <input type="date" id="formNgayTao" class="form-control" required />
+          </div>
+
+          <!-- Ngày dự kiến xong -->
+          <div class="form-field">
+            <label>Ngày dự kiến xong</label>
+            <input type="date" id="formNgayDuKienXong" class="form-control" />
+          </div>
+
+          <!-- Trạng thái -->
+          <div class="form-field">
+            <label>Trạng thái</label>
+            <select id="formTrangThai" class="form-control">
+              <option value="CHO_XU_LY">⏳ Chờ xử lý</option>
+              <option value="DANG_SUA">🔧 Đang sửa</option>
+              <option value="CHO_PHAN_HOI">📦 Chờ phản hồi KH</option>
+              <option value="HOAN_THANH">✅ Hoàn thành</option>
+              <option value="HUY">🚫 Đã hủy</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin:16px 0 12px;">👤 Thông tin khách hàng</div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="required">Họ tên khách hàng</label>
+            <input type="text" id="formTenKhachHang" class="form-control" placeholder="Nguyễn Văn A" required />
+          </div>
+          <div class="form-field">
+            <label>Số điện thoại</label>
+            <input type="tel" id="formSdtKhachHang" class="form-control" placeholder="0901234567" />
+          </div>
+          <div class="form-field form-col-full">
+            <label>Địa chỉ</label>
+            <input type="text" id="formDiaChiKhachHang" class="form-control" placeholder="Số nhà, đường, phường/xã, quận/huyện..." />
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin:16px 0 12px;">🖥️ Thông tin thiết bị</div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Chọn từ danh mục</label>
+            <select id="formThietBiId" class="form-control">
+              <option value="">-- Chọn thiết bị --</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="required">Tên thiết bị</label>
+            <input type="text" id="formTenThietBi" class="form-control" placeholder="Laptop Dell Inspiron 15" required />
+          </div>
+          <div class="form-field">
+            <label>Model / Serial Number</label>
+            <input type="text" id="formModelThietBi" class="form-control" placeholder="VD: N5567, SN: ABC123" />
+          </div>
+          <div class="form-field">
+            <label>Thợ phụ trách</label>
+            <select id="formThoId" class="form-control">
+              <option value="">-- Chưa phân công --</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin:16px 0 12px;">🔍 Mô tả & Kết quả</div>
+
+        <div class="form-grid">
+          <div class="form-field form-col-full">
+            <label class="required">Mô tả lỗi / Yêu cầu sửa chữa</label>
+            <textarea id="formMoTaLoi" class="form-control" placeholder="Mô tả chi tiết lỗi, triệu chứng, yêu cầu của khách hàng..." rows="3" required></textarea>
+          </div>
+          <div class="form-field form-col-full">
+            <label>Kết quả xử lý / Linh kiện đã thay</label>
+            <textarea id="formKetQuaXuLy" class="form-control" placeholder="Mô tả công việc đã thực hiện, linh kiện thay thế..." rows="3"></textarea>
+          </div>
+        </div>
+
+        <!-- Chi phí -->
+        <div style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin:16px 0 12px;">💰 Chi phí</div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label>Công sửa chữa (VNĐ)</label>
+            <input type="number" id="formChiPhiCong" class="form-control" placeholder="0" min="0" step="1000" />
+          </div>
+          <div class="form-field">
+            <label>Linh kiện / Phụ tùng (VNĐ)</label>
+            <input type="number" id="formChiPhiLinhKien" class="form-control" placeholder="0" min="0" step="1000" />
+          </div>
+          <div class="form-field form-col-full">
+            <label>Ghi chú nội bộ</label>
+            <textarea id="formGhiChu" class="form-control" placeholder="Ghi chú nội bộ (không hiển thị cho khách)..." rows="2"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modalPhieu">Hủy</button>
+        <button type="submit" class="btn btn-primary" id="btnSubmitPhieu">💾 Lưu phiếu</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================
+     MODAL: XEM CHI TIẾT PHIẾU
+     ============================================ -->
+<div class="modal-overlay" id="modalDetailPhieu">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2>Chi tiết phiếu sửa chữa</h2>
+      <button class="modal-close" data-close-modal="modalDetailPhieu">✕</button>
+    </div>
+    <div class="modal-body" id="detailPhieuBody">
+      <!-- Render bởi phieu.js -->
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close-modal="modalDetailPhieu">Đóng</button>
+      <button class="btn btn-secondary" id="btnPrintFromDetail">🖨️ In phiếu</button>
+      <button class="btn btn-primary" id="btnEditFromDetail">✏️ Chỉnh sửa</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     MODAL: THÊM/SỬA THIẾT BỊ
+     ============================================ -->
+<div class="modal-overlay" id="modalThietBi">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalThietBiTitle">Thêm thiết bị</h2>
+      <button class="modal-close" data-close-modal="modalThietBi">✕</button>
+    </div>
+    <form id="formThietBi" novalidate>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-field form-col-full">
+            <label class="required">Tên thiết bị</label>
+            <input type="text" id="formTenThietBi" class="form-control" placeholder="VD: Laptop Dell Inspiron 15" required />
+          </div>
+          <div class="form-field">
+            <label>Loại thiết bị</label>
+            <select id="formLoaiThietBi" class="form-control"></select>
+          </div>
+          <div class="form-field">
+            <label>Model</label>
+            <input type="text" id="formModelTB" class="form-control" placeholder="N5567" />
+          </div>
+          <div class="form-field">
+            <label>Serial Number</label>
+            <input type="text" id="formSerialNumber" class="form-control" placeholder="SN123456" />
+          </div>
+          <div class="form-field">
+            <label>Vị trí lưu trữ</label>
+            <input type="text" id="formVitriLuuTru" class="form-control" placeholder="Phòng IT, Kệ A" />
+          </div>
+          <div class="form-field">
+            <label>Trạng thái</label>
+            <select id="formTrangThaiTB" class="form-control">
+              <option value="HOAT_DONG">✅ Hoạt động</option>
+              <option value="DANG_SUA">🔧 Đang sửa</option>
+              <option value="HU_HONG">❌ Hư hỏng</option>
+              <option value="DA_THANH_LY">🗑️ Đã thanh lý</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Ngày mua</label>
+            <input type="date" id="formNgayMua" class="form-control" />
+          </div>
+          <div class="form-field">
+            <label>Bảo dưỡng tiếp theo</label>
+            <input type="date" id="formBaoDuongTiepTheo" class="form-control" />
+          </div>
+          <div class="form-field form-col-full">
+            <label>Ghi chú</label>
+            <textarea id="formGhiChuTB" class="form-control" placeholder="Thông tin thêm về thiết bị..." rows="2"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modalThietBi">Hủy</button>
+        <button type="submit" class="btn btn-primary" id="btnSubmitThietBi">💾 Lưu</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================
+     MODAL: LỊCH SỬ THIẾT BỊ
+     ============================================ -->
+<div class="modal-overlay" id="modalLichSuThietBi">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2 id="modalLichSuTitle">Lịch sử sửa chữa</h2>
+      <button class="modal-close" data-close-modal="modalLichSuThietBi">✕</button>
+    </div>
+    <div class="modal-body" id="lichSuBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close-modal="modalLichSuThietBi">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     MODAL: THÊM/SỬA THỢ
+     ============================================ -->
+<div class="modal-overlay" id="modalTho">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalThoTitle">Thêm thợ mới</h2>
+      <button class="modal-close" data-close-modal="modalTho">✕</button>
+    </div>
+    <form id="formTho" novalidate>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-field form-col-full">
+            <label class="required">Họ và tên</label>
+            <input type="text" id="formHoTen" class="form-control" placeholder="Nguyễn Văn B" required />
+          </div>
+          <div class="form-field">
+            <label>Số điện thoại</label>
+            <input type="tel" id="formSoDienThoai" class="form-control" placeholder="0901234567" />
+          </div>
+          <div class="form-field">
+            <label>Email</label>
+            <input type="email" id="formEmailTho" class="form-control" placeholder="tho@example.com" />
+          </div>
+          <div class="form-field">
+            <label>Chuyên môn</label>
+            <input type="text" id="formChuyenMon" class="form-control" placeholder="VD: Laptop, Điện thoại, Điện lạnh..." />
+          </div>
+          <div class="form-field">
+            <label>Trạng thái</label>
+            <select id="formTrangThaiTho" class="form-control">
+              <option value="DANG_LAM">✅ Đang làm việc</option>
+              <option value="NGHI_PHEP">😴 Nghỉ phép</option>
+              <option value="DANG_LUAN">🔄 Đang luân chuyển</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>Lương cơ bản (VNĐ/tháng)</label>
+            <input type="number" id="formLuongCoBan" class="form-control" placeholder="0" min="0" step="100000" />
+          </div>
+          <div class="form-field form-col-full">
+            <label>Ghi chú</label>
+            <textarea id="formGhiChuTho" class="form-control" rows="2" placeholder="Ghi chú về thợ..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modalTho">Hủy</button>
+        <button type="submit" class="btn btn-primary" id="btnSubmitTho">💾 Lưu</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================
+     MODAL: PHIẾU CỦA THỢ
+     ============================================ -->
+<div class="modal-overlay" id="modalPhieuTho">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2 id="modalPhieuThoTitle">Phiếu của thợ</h2>
+      <button class="modal-close" data-close-modal="modalPhieuTho">✕</button>
+    </div>
+    <div class="modal-body" id="phieuThoBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close-modal="modalPhieuTho">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     MODAL: THÊM USER MỚI
+     ============================================ -->
+<div class="modal-overlay" id="modalThemUser">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Tạo tài khoản mới</h2>
+      <button class="modal-close" data-close-modal="modalThemUser">✕</button>
+    </div>
+    <form id="formThemUser" novalidate>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-field form-col-full">
+            <label class="required">Họ tên</label>
+            <input type="text" id="newUserName" class="form-control" placeholder="Nguyễn Văn A" required />
+          </div>
+          <div class="form-field">
+            <label class="required">Email đăng nhập</label>
+            <input type="email" id="newUserEmail" class="form-control" placeholder="user@example.com" required />
+          </div>
+          <div class="form-field">
+            <label class="required">Mật khẩu</label>
+            <input type="password" id="newUserPassword" class="form-control" placeholder="Tối thiểu 6 ký tự" required minlength="6" />
+          </div>
+          <div class="form-field form-col-full">
+            <label class="required">Phân quyền</label>
+            <select id="newUserRole" class="form-control" required>
+              <option value="ADMIN">🔑 Quản trị viên (ADMIN)</option>
+              <option value="KY_THUAT">🔧 Kỹ thuật viên (KY_THUAT)</option>
+              <option value="XEM_BAOCAO" selected>📊 Xem báo cáo (XEM_BAOCAO)</option>
+            </select>
+          </div>
+          <div class="form-field form-col-full">
+            <div style="background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.3);border-radius:8px;padding:12px;font-size:12px;color:var(--text-secondary);">
+              ℹ️ <strong>ADMIN:</strong> Toàn quyền quản lý &nbsp;|&nbsp;
+              <strong>KY_THUAT:</strong> Tạo/sửa phiếu &nbsp;|&nbsp;
+              <strong>XEM_BAOCAO:</strong> Chỉ xem & xuất báo cáo
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="modalThemUser">Hủy</button>
+        <button type="submit" class="btn btn-primary" id="btnThemUserSubmit">✅ Tạo tài khoản</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================
+     MODAL: CHỈNH SỬA ROLE
+     ============================================ -->
+<div class="modal-overlay" id="modalEditRole">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <h2>Phân quyền người dùng</h2>
+      <button class="modal-close" data-close-modal="modalEditRole">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="margin-bottom:16px;font-size:14px;color:var(--text-secondary);">
+        Tài khoản: <strong id="editUserLabel" style="color:var(--text-primary);"></strong>
+      </div>
+      <div class="form-field">
+        <label class="required">Quyền hạn</label>
+        <select id="editUserRole" class="form-control">
+          <option value="ADMIN">🔑 Quản trị viên (ADMIN)</option>
+          <option value="KY_THUAT">🔧 Kỹ thuật viên (KY_THUAT)</option>
+          <option value="XEM_BAOCAO">📊 Xem báo cáo (XEM_BAOCAO)</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close-modal="modalEditRole">Hủy</button>
+      <button class="btn btn-primary" id="btnSaveRole">💾 Lưu quyền</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================
+     SCRIPTS
+     ============================================ -->
+<script type="module">
+  import('./js/app.js');
+
+  // Helper để điều hướng từ HTML inline
+  window.navigateToPage = async (page) => {
+    const { navigateTo } = await import('./js/app.js');
+    navigateTo(page);
+  };
+</script>
+
+</body>
+</html>

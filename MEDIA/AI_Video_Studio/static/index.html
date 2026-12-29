@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MEDIA AI Video Studio — Dựng & Tạo Video Mượt Mà Miễn Phí</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">▶</div>
+      <div>
+        <h1>MEDIA Video Studio</h1>
+        <p>Edit video thô &amp; Tạo video từ lời văn — Chuẩn mượt 30fps · Miễn phí 100%</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="badge-free" id="elStatusBadge">🎙️ ElevenLabs: Chưa dán Key</span>
+      <button id="btnOpenSettings" class="btn-ghost" type="button">⚙️ Cài đặt Giọng &amp; Stock</button>
+    </div>
+  </header>
+
+  <main class="studio-grid">
+    <!-- LEFT PANEL: CONTROLS -->
+    <section class="panel controls-panel">
+      <!-- Mode Switcher -->
+      <div class="mode-tabs" role="tablist">
+        <button class="mode-tab active" data-mode="edit" type="button">
+          <span class="tab-icon">🎬</span>
+          <span>
+            <strong>Chế độ 1: Edit Video Thô</strong>
+            <small>Đưa clip thô + yêu cầu tiếng Việt</small>
+          </span>
+        </button>
+        <button class="mode-tab" data-mode="t2v" type="button">
+          <span class="tab-icon">✨</span>
+          <span>
+            <strong>Chế độ 2: Tạo Từ Lời Văn</strong>
+            <small>Giọng đọc AI Việt + Hình ảnh mượt</small>
+          </span>
+        </button>
+      </div>
+
+      <!-- ================= MODE 1: EDIT RAW VIDEO ================= -->
+      <div id="pane-edit" class="mode-pane active">
+        <div class="card">
+          <div class="card-head">
+            <h3>1. Tải video / ảnh thô cần dựng</h3>
+            <span class="hint">Hỗ trợ ghép nhiều clip mượt mà bằng xfade</span>
+          </div>
+          <label class="dropzone" id="editDropzone">
+            <input type="file" id="editFileInput" accept="video/*,image/*" multiple hidden />
+            <div class="dropzone-inner">
+              <div class="dz-icon">📁</div>
+              <div><strong>Kéo thả hoặc bấm để chọn video / ảnh thô</strong></div>
+              <small>MP4, MOV, MKV, JPG, PNG — Có thể chọn nhiều file cùng lúc</small>
+            </div>
+          </label>
+          <div id="editFileList" class="file-chips"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>2. Nhập yêu cầu chỉnh sửa bằng tiếng Việt (hoặc chọn Preset nhanh)</h3>
+          </div>
+          <div class="preset-row">
+            <button type="button" class="preset-btn" data-preset="tiktok_viral">🔥 Lên Trend TikTok (Lách bản quyền)</button>
+            <button type="button" class="preset-btn" data-preset="promo_pro">💼 Quảng bá chuyên nghiệp</button>
+            <button type="button" class="preset-btn" data-preset="clean_vertical">📱 Cắt gọn dọc 9:16 sạch đẹp</button>
+          </div>
+          <textarea id="editPrompt" rows="3" placeholder="Ví dụ: Cắt từ 0:02 đến 0:18, bật lách bản quyền TikTok, chỉnh màu rực rỡ, nhạc nền 20%, thêm hook: Phong cách này chấm mấy điểm?, chạy chữ karaoke màu vàng"></textarea>
+          <div class="prompt-actions">
+            <button id="btnParsePrompt" class="btn-secondary" type="button">⚡ Phân tích yêu cầu tự động</button>
+            <span class="hint">Tự điền các thông số bên dưới theo câu lệnh của anh</span>
+          </div>
+          <ul id="promptNotes" class="parse-notes hidden"></ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>3. Tinh chỉnh kỹ thuật &amp; Chuyển cảnh</h3>
+          </div>
+          <div class="form-grid-3">
+            <div class="field">
+              <label>Cắt từ (giây)</label>
+              <input type="number" id="editTrimStart" min="0" step="0.5" placeholder="0" />
+            </div>
+            <div class="field">
+              <label>Đến (giây)</label>
+              <input type="number" id="editTrimEnd" min="0" step="0.5" placeholder="Hết video" />
+            </div>
+            <div class="field">
+              <label>Tốc độ (<span id="editSpeedVal">1.00x</span>)</label>
+              <input type="range" id="editSpeed" min="0.6" max="1.6" step="0.05" value="1.0" />
+            </div>
+          </div>
+
+          <div class="toggle-grid">
+            <label class="toggle-chip">
+              <input type="checkbox" id="editAntiDup" />
+              <span>🛡️ Lách kiểm duyệt TikTok (Zoom, Nhiễu, Pitch, Xóa Metadata)</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="editMirror" />
+              <span>🪞 Lật gương khung hình</span>
+            </label>
+          </div>
+
+          <div class="form-grid-2" style="margin-top: 12px;">
+            <div class="field">
+              <label>Âm lượng tiếng gốc (<span id="editOrigVolVal">100%</span>)</label>
+              <input type="range" id="editOrigVol" min="0" max="1.5" step="0.05" value="1.0" />
+            </div>
+            <div class="field">
+              <label>Âm lượng nhạc nền (<span id="editMusicVolVal">22%</span>)</label>
+              <input type="range" id="editMusicVol" min="0" max="1.0" step="0.02" value="0.22" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= MODE 2: TEXT TO VIDEO ================= -->
+      <div id="pane-t2v" class="mode-pane">
+        <div class="card">
+          <div class="card-head">
+            <h3>1. Nhập lời văn / Kịch bản đọc video</h3>
+            <div class="mini-btns">
+              <button type="button" class="mini-btn" id="btnSampleCredit">Mẫu Tín Dụng Tân Sơn</button>
+              <button type="button" class="mini-btn" id="btnSampleTrend">Mẫu Viral Ngắn</button>
+            </div>
+          </div>
+          <textarea id="t2vScript" rows="5" placeholder="Nhập lời văn muốn AI đọc thành video (có dấu tiếng Việt chuẩn để giọng đọc và chạy chữ mượt mà nhất)..."></textarea>
+          <div class="source-cards" style="grid-template-columns: 1fr 1fr; margin-top: 12px; margin-bottom: 10px;">
+            <label class="source-card active">
+              <input type="radio" name="ttsProvider" value="elevenlabs" checked />
+              <strong>✨ ElevenLabs Siêu Thực (Khuyên dùng)</strong>
+              <small>Giọng có hơi thở, cảm xúc như người thật 99%</small>
+            </label>
+            <label class="source-card">
+              <input type="radio" name="ttsProvider" value="edge" />
+              <strong>🆓 Edge-TTS Miễn Phí</strong>
+              <small>Không cần API Key · Dự phòng nhanh</small>
+            </label>
+          </div>
+
+          <div id="elevenlabsVoiceBox">
+            <div class="form-grid-2">
+              <div class="field">
+                <label>Chọn giọng đọc ElevenLabs</label>
+                <div class="music-row">
+                  <select id="elVoiceSelect"></select>
+                  <button type="button" id="btnSyncElVoices" class="btn-mini-upload" title="Đồng bộ tất cả giọng (gồm giọng Việt & giọng clone) từ tài khoản ElevenLabs">🔄 Tải giọng</button>
+                  <button type="button" id="btnPreviewElVoice" class="btn-mini-upload" title="Nghe thử giọng đọc 1 câu mẫu tiếng Việt">🔊 Thử</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>Model ElevenLabs</label>
+                <select id="elModelSelect"></select>
+              </div>
+            </div>
+            <div class="form-grid-3" style="margin-top: 8px;">
+              <div class="field">
+                <label>Hoặc dán Voice ID tiếng Việt riêng (tùy chọn)</label>
+                <input type="text" id="elCustomVoiceId" placeholder="Để trống nếu dùng danh sách trên..." />
+              </div>
+              <div class="field">
+                <label>Độ biểu cảm / Nhấn nhá (<span id="elStyleVal">25%</span>)</label>
+                <input type="range" id="elStyle" min="0" max="0.8" step="0.05" value="0.25" />
+              </div>
+              <div class="field">
+                <label>Độ tự nhiên hơi thở (<span id="elStabilityVal">45%</span>)</label>
+                <input type="range" id="elStability" min="0.2" max="0.85" step="0.05" value="0.45" />
+              </div>
+            </div>
+            <audio id="elPreviewAudio" controls class="hidden" style="width:100%; height:34px; margin-top:8px;"></audio>
+            <p class="hint" id="elBoxHint" style="margin-top:6px;">💡 Mẹo: Bấm <strong>⚙️ Cài đặt Giọng &amp; Stock</strong> góc trên phải để dán ElevenLabs Free API Key (10.000 credits miễn phí/tháng ≈ 30–40 video TikTok).</p>
+          </div>
+
+          <div id="edgeVoiceBox" class="hidden">
+            <div class="field">
+              <label>Giọng đọc Edge-TTS (Miễn phí)</label>
+              <select id="t2vVoice"></select>
+            </div>
+          </div>
+
+          <div class="form-grid-2" style="margin-top: 10px;">
+            <div class="field">
+              <label>Tốc độ đọc (<span id="t2vRateVal">+5%</span>)</label>
+              <input type="range" id="t2vRate" min="-20" max="20" step="5" value="5" />
+            </div>
+            <div class="field">
+              <label>Âm lượng nhạc nền (<span id="t2vMusicVolVal">16%</span>)</label>
+              <input type="range" id="t2vMusicVol" min="0" max="0.6" step="0.02" value="0.16" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>2. Nguồn hình ảnh minh họa (Miễn phí 100%)</h3>
+          </div>
+          <div class="source-cards">
+            <label class="source-card active">
+              <input type="radio" name="t2vSource" value="uploaded" checked />
+              <strong>🖼️ Ảnh / Video của anh</strong>
+              <small>Tự zoom/trượt Ken Burns siêu mượt</small>
+            </label>
+            <label class="source-card">
+              <input type="radio" name="t2vSource" value="animated_bg" />
+              <strong>🌌 Nền Studio tự sinh</strong>
+              <small>Offline 100% · Gradient bokeh sang trọng</small>
+            </label>
+            <label class="source-card">
+              <input type="radio" name="t2vSource" value="stock" />
+              <strong>🌐 Kho Stock HD (Free)</strong>
+              <small>Tự tải clip từ Pexels / Pixabay</small>
+            </label>
+          </div>
+
+          <div id="t2vUploadedBox" class="source-detail">
+            <label class="dropzone" id="t2vDropzone">
+              <input type="file" id="t2vFileInput" accept="video/*,image/*" multiple hidden />
+              <div class="dropzone-inner">
+                <div class="dz-icon">🖼️</div>
+                <div><strong>Kéo thả ảnh banner / ảnh thực tế / video nền vào đây</strong></div>
+                <small>Nên thả 2–5 ảnh/clip để video chuyển cảnh mượt theo nhịp đọc (hoặc 1 banner vẫn zoom cực êm)</small>
+              </div>
+            </label>
+            <div id="t2vFileList" class="file-chips"></div>
+          </div>
+
+          <div id="t2vBgBox" class="source-detail hidden">
+            <div class="field">
+              <label>Chủ đề phông nền Studio</label>
+              <select id="t2vBgTheme">
+                <option value="emerald_finance">💚 Tài chính &amp; Tín dụng (Xanh Ngọc + Vàng)</option>
+                <option value="midnight_studio">🌌 Studio Đêm hiện đại (Xanh Dương + Tím)</option>
+                <option value="royal_gold">👑 Vàng Hoàng Gia sang trọng</option>
+                <option value="sunset_viral">🔥 Hoàng Hôn Viral năng động</option>
+                <option value="deep_ocean">🌊 Đại Dương êm dịu</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="t2vStockBox" class="source-detail hidden">
+            <div class="field">
+              <label>Từ khóa tìm video Stock (gõ tiếng Việt thoải mái)</label>
+              <input type="text" id="t2vStockQuery" placeholder="Ví dụ: nông nghiệp, kinh doanh, tài chính, gia đình, thành phố..." />
+            </div>
+            <p class="hint" id="stockStatusHint">Mẹo: Nếu chưa dán Free Key Pexels/Pixabay ở nút ⚙️ góc trên, App sẽ tự dùng nền Studio mượt mà thay thế.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= SHARED: FORMAT, MUSIC, COLOR ================= -->
+      <div class="card">
+        <div class="card-head">
+          <h3>🎨 Khung hình, Màu sắc &amp; Nhạc nền</h3>
+        </div>
+        <div class="form-grid-4">
+          <div class="field">
+            <label>Tỷ lệ khung</label>
+            <select id="commonAspect">
+              <option value="9:16" selected>9:16 Dọc (TikTok/Reels)</option>
+              <option value="16:9">16:9 Ngang (YouTube/FB)</option>
+              <option value="1:1">1:1 Vuông (FB Feed)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Chất lượng</label>
+            <select id="commonQuality">
+              <option value="720p" selected>HD 720p (Nhanh &amp; Nét)</option>
+              <option value="1080p">Full HD 1080p (Siêu nét)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Đóng khung</label>
+            <select id="commonFitMode">
+              <option value="blur_bg" selected>Nền mờ (Giữ trọn ảnh/banner)</option>
+              <option value="cover">Lấp đầy toàn màn hình</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Chuyển cảnh</label>
+            <select id="commonTransition">
+              <option value="fade" selected>Mờ dần êm (Fade)</option>
+              <option value="dissolve">Hòa tan (Dissolve)</option>
+              <option value="smoothleft">Trượt trái mượt</option>
+              <option value="smoothright">Trượt phải mượt</option>
+              <option value="wipeleft">Quét ngang</option>
+              <option value="circleopen">Mở vòng tròn</option>
+              <option value="none">Cắt thẳng</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2" style="margin-top: 10px;">
+          <div class="field">
+            <label>Chỉnh màu điện ảnh</label>
+            <select id="commonColorGrade">
+              <option value="bright_clean" selected>✨ Sáng sạch chuyên nghiệp</option>
+              <option value="vivid">🌈 Rực rỡ bắt mắt (Vivid)</option>
+              <option value="cinematic">🎬 Điện ảnh ấm áp (Cinematic)</option>
+              <option value="warm_club">🔥 Sân khấu / Bar / Remix</option>
+              <option value="none">Giữ màu gốc</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Nhạc nền có sẵn (tự lặp &amp; fade mượt)</label>
+            <div class="music-row">
+              <select id="commonMusic">
+                <option value="">-- Không dùng nhạc nền --</option>
+              </select>
+              <label class="btn-mini-upload" title="Tải thêm nhạc MP3">
+                + MP3
+                <input type="file" id="musicUploadInput" accept=".mp3,.wav,.m4a" hidden />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="toggle-grid" style="margin-top: 10px;">
+          <label class="toggle-chip">
+            <input type="checkbox" id="commonWaveform" />
+            <span>〰️ Hiển thị sóng nhạc chuyển động tinh tế ở đáy video</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- ================= SHARED: SUBTITLES / RUNNING TEXT ================= -->
+      <div class="card">
+        <div class="card-head">
+          <h3>📝 Chèn Chạy Chữ &amp; Phụ Đề (Bật / Tắt tự do)</h3>
+        </div>
+        <div class="sub-mode-grid">
+          <label class="sub-pill active">
+            <input type="radio" name="subMode" value="karaoke_viral" checked />
+            <span>🎤 Karaoke nổi từng từ</span>
+          </label>
+          <label class="sub-pill">
+            <input type="radio" name="subMode" value="clean_box" />
+            <span>📺 Hộp nền chuyên nghiệp</span>
+          </label>
+          <label class="sub-pill">
+            <input type="radio" name="subMode" value="cinematic" />
+            <span>🎬 Chữ điện ảnh tinh tế</span>
+          </label>
+          <label class="sub-pill">
+            <input type="radio" name="subMode" value="none" />
+            <span>🚫 Tắt (Không chữ)</span>
+          </label>
+        </div>
+
+        <div id="subOptionsBox">
+          <div class="form-grid-3" style="margin-top: 12px;">
+            <div class="field">
+              <label>Màu nổi bật từ đang đọc</label>
+              <select id="subColor">
+                <option value="gold" selected>🟡 Vàng Gold (Nổi bật)</option>
+                <option value="emerald">🟢 Xanh Ngọc (Tài chính)</option>
+                <option value="neon_cyan">🔵 Xanh Neon hiện đại</option>
+                <option value="orange">🟠 Cam rực rỡ</option>
+                <option value="white">⚪ Trắng tinh khiết</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Vị trí chữ (vùng an toàn)</label>
+              <select id="subPosition">
+                <option value="bottom" selected>Phía dưới (trên nút TikTok)</option>
+                <option value="center">Chính giữa màn hình</option>
+                <option value="top">Phía trên màn hình</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Cỡ chữ (<span id="subScaleVal">100%</span>)</label>
+              <input type="range" id="subScale" min="0.75" max="1.35" step="0.05" value="1.0" />
+            </div>
+          </div>
+
+          <div id="editSubSourceBox" class="field" style="margin-top: 10px;">
+            <label>Nguồn chữ cho Video Thô (Chế độ 1)</label>
+            <select id="editSubSource">
+              <option value="auto_whisper">🤖 Tự động nghe giọng nói trong video (Whisper offline)</option>
+              <option value="manual_text">✍️ Tự nhập câu chữ muốn chạy</option>
+            </select>
+            <textarea id="editManualSub" class="hidden" rows="2" style="margin-top:8px;" placeholder="Nhập đoạn chữ anh muốn chạy tự động suốt video..."></textarea>
+          </div>
+        </div>
+
+        <div class="form-grid-2" style="margin-top: 12px;">
+          <div class="field">
+            <label>🎯 Chữ Hook mở đầu 3 giây (tùy chọn)</label>
+            <input type="text" id="hookText" placeholder="Để trống nếu không cần. VD: Đừng để tiền nhàn rỗi ngủ yên!" />
+          </div>
+          <div class="field">
+            <label>📢 Dòng chữ chạy ngang đáy màn hình (tùy chọn)</label>
+            <input type="text" id="marqueeText" placeholder="VD: Quỹ Tín Dụng Tân Sơn — Hotline/Zalo: 0986.906.786" />
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBMIT BAR -->
+      <div class="submit-bar">
+        <input type="text" id="outputName" placeholder="Đặt tên file video (tùy chọn, không dấu)..." />
+        <button id="btnRender" class="btn-primary" type="button">🚀 XUẤT VIDEO MƯỢT CHUẨN STUDIO</button>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: PREVIEW & LIBRARY -->
+    <aside class="panel preview-panel">
+      <div class="card preview-card">
+        <div class="card-head">
+          <h3>📺 Xem trước &amp; Tiến độ xuất video</h3>
+          <span id="previewMeta" class="badge-meta">Sẵn sàng</span>
+        </div>
+
+        <div id="progressBox" class="progress-box hidden">
+          <div class="progress-top">
+            <span id="progressStage">Đang khởi tạo...</span>
+            <strong id="progressPct">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div id="errorBox" class="error-box hidden"></div>
+
+        <div class="video-stage">
+          <video id="previewVideo" controls playsinline class="hidden"></video>
+          <div id="emptyStage" class="empty-stage">
+            <div class="empty-icon">🎬</div>
+            <p>Video xuất ra sẽ phát trực tiếp tại đây</p>
+            <small>Chuẩn 30fps · Âm thanh cân bằng · Chuyển cảnh mượt mà</small>
+          </div>
+        </div>
+
+        <div id="downloadBar" class="download-bar hidden">
+          <a id="btnDownload" class="btn-download" download>⬇️ Tải Video MP4 về máy</a>
+          <span id="outputPathLabel" class="hint"></span>
+        </div>
+      </div>
+
+      <div class="card library-card">
+        <div class="card-head">
+          <h3>📂 Thư viện video đã tạo</h3>
+          <button id="btnRefreshLib" class="mini-btn" type="button">Làm mới</button>
+        </div>
+        <div id="outputList" class="output-list">
+          <p class="hint">Chưa có video nào được tạo.</p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL: VOICE & FREE STOCK SETTINGS -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-backdrop" id="closeModalBg"></div>
+    <div class="modal-dialog">
+      <div class="card-head">
+        <h3>⚙️ Cài đặt Giọng Siêu Thực &amp; Kho Stock Miễn Phí</h3>
+        <button id="btnCloseSettings" class="mini-btn" type="button">✕</button>
+      </div>
+      <div class="field" style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.3); padding: 12px; border-radius: 10px; margin-bottom: 14px;">
+        <label style="color: #34d399; font-size: 13px;">🎙️ ElevenLabs API Key (Giọng AI mượt như người thật 99%)</label>
+        <input type="password" id="inputElevenLabsKey" placeholder="Dán sk_... từ elevenlabs.io (gói Free dùng 30-40 video/tháng)" />
+        <p class="hint" style="margin-top:6px;">Cách lấy trong 30s: Vào <strong>elevenlabs.io</strong> (đăng nhập Google miễn phí) → Bấm <strong>Developers / API Keys</strong> → <strong>Create API Key</strong> → Copy dán vào đây.</p>
+      </div>
+      <p class="hint" style="margin-bottom: 10px;">
+        <strong>Kho Video Stock HD miễn phí (tùy chọn):</strong>
+      </p>
+      <div class="field">
+        <label>Pexels API Key (Miễn phí tại pexels.com/api)</label>
+        <input type="password" id="inputPexelsKey" placeholder="Dán Pexels Free API Key..." />
+      </div>
+      <div class="field" style="margin-top: 10px;">
+        <label>Pixabay API Key (Miễn phí tại pixabay.com/api/docs)</label>
+        <input type="password" id="inputPixabayKey" placeholder="Dán Pixabay Free API Key..." />
+      </div>
+      <div class="modal-footer">
+        <span id="settingsMsg" class="hint"></span>
+        <button id="btnSaveSettings" class="btn-primary" type="button" style="padding:10px 20px;">💾 Lưu cấu hình</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

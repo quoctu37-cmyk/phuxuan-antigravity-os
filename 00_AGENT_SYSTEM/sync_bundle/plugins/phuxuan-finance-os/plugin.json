@@ -1,0 +1,13 @@
+{
+  "name": "phuxuan-finance-os",
+  "displayName": "Phu Xuan Finance & Construction OS",
+  "version": "1.0.0",
+  "description": "Bộ điều hành AI Tài chính, Kế toán Giá thành, Đối chiếu Công nợ Vật tư, Quản lý Kho Nhiên liệu và Chốt chặn Kiểm toán Excel COM cho Công ty TNHH XD & TM Phú Xuân.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Đối chiếu công nợ vật tư & lập trọn bộ hồ sơ thanh toán (0008B, 0009B, ĐNTT 04a/KT) từ 00_INBOX_CHUNG_TU",
+    "Tổng hợp biên bản đo dầu tồn kho định kỳ ngày 25 và cảnh báo đầu máy vượt định mức",
+    "Rà soát giá thành công trình (621-627/154), ngưỡng duyệt 50-75-100% và chạy kiểm toán Excel COM",
+    "Kiểm tra đơn giá báo giá/hóa đơn NCC so với giá thị trường & thư viện giá lịch sử tại 12. KIỂM TRA GIÁ"
+  ]
+}
